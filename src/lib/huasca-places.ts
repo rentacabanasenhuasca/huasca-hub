@@ -35,33 +35,65 @@ export function directionsUrl(lat: number, lng: number) {
 // Saca las coordenadas de una liga de Google Maps (incluidas las cortas
 // maps.app.goo.gl, que se siguen hasta la liga larga). Devuelve null si no
 // las encuentra.
-export async function coordsFromMapsLink(link: string | null | undefined): Promise<{ lat: number; lng: number } | null> {
-  if (!link) return null
-  let url = link.trim()
-  try {
-    for (let i = 0; i < 4 && /goo\.gl|app\.goo/.test(url); i++) {
-      const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(6000) })
-      const next = res.headers.get('location')
-      if (!next) break
-      url = next
-    }
-  } catch {
-    return null
-  }
-  const decoded = decodeURIComponent(url)
-  const patterns = [
-    /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, // pin del lugar
-    /\/search\/(-?\d+\.\d+),\s*\+?(-?\d+\.\d+)/, // punto suelto
-    /[?&](?:q|query|destination|ll)=(-?\d+\.\d+),\s*\+?(-?\d+\.\d+)/,
-    /@(-?\d+\.\d+),(-?\d+\.\d+)/, // centro de la vista
-  ]
-  for (const re of patterns) {
-    const m = decoded.match(re)
+//
+// Ojo: muchas ligas compartidas desde el celular llevan solo el nombre y el
+// id del lugar, sin coordenadas en la dirección. En ese caso se abre la
+// página del lugar y se leen de ahí (Google las pone en la imagen de vista
+// previa: "staticmap?center=lat%2Clng").
+const COORD_PATTERNS = [
+  /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, // pin del lugar
+  /\/search\/(-?\d+\.\d+),\s*\+?(-?\d+\.\d+)/, // punto suelto
+  /[?&](?:q|query|destination|ll)=(-?\d+\.\d+),\s*\+?(-?\d+\.\d+)/,
+  /@(-?\d+\.\d+),(-?\d+\.\d+)/, // centro de la vista
+]
+
+function findCoords(text: string) {
+  for (const re of COORD_PATTERNS) {
+    const m = text.match(re)
     if (m) {
       const lat = Number(m[1])
       const lng = Number(m[2])
       if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng }
     }
+  }
+  return null
+}
+
+const BROWSER_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+  'Accept-Language': 'es-MX,es;q=0.9',
+  // El servidor está en Europa: sin esto Google manda a su página de cookies.
+  Cookie: 'CONSENT=YES+cb; SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVzIAEaBgiA_LyaBg',
+}
+
+export async function coordsFromMapsLink(link: string | null | undefined): Promise<{ lat: number; lng: number } | null> {
+  if (!link) return null
+  let url = link.trim()
+  if (!/^https?:\/\//i.test(url)) return null
+  try {
+    for (let i = 0; i < 5; i++) {
+      const direct = findCoords(decodeURIComponent(url))
+      if (direct) return direct
+      // Página de cookies de Google: la liga real va en "continue".
+      const cont = url.match(/[?&]continue=([^&]+)/)
+      if (/consent\.google\./.test(url) && cont) {
+        url = decodeURIComponent(cont[1])
+        continue
+      }
+      const res = await fetch(url, { redirect: 'manual', headers: BROWSER_HEADERS, signal: AbortSignal.timeout(8000) })
+      const next = res.headers.get('location')
+      if (next && res.status >= 300 && res.status < 400) {
+        url = new URL(next, url).toString()
+        continue
+      }
+      if (!res.ok) return null
+      const html = await res.text()
+      const meta = html.match(/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/)
+      if (meta) return { lat: Number(meta[1]), lng: Number(meta[2]) }
+      return findCoords(html)
+    }
+  } catch {
+    return null
   }
   return null
 }
