@@ -11,12 +11,17 @@ import { nightsBetween } from '@/lib/calendar'
 import { sendBookingEmails } from '@/lib/booking-emails'
 import type { ResolvedAddonItem } from '@/lib/addons'
 import { resolveDiscountCode, applyDiscountUsage } from '@/lib/discounts'
+import { cleanBirthday, cleanOccasion } from '@/lib/occasions'
 
 export type GuestInfo = {
   name: string
   email: string
   phone: string
   notes?: string
+  // Cumpleaños de quien reserva, "MM-DD" (opcional).
+  birthday?: string
+  // Ocasión especial (ver src/lib/occasions.ts).
+  occasion?: string
 }
 
 export type FinalizeBookingInput = {
@@ -103,6 +108,8 @@ export async function finalizeBooking(
       total_price_mxn: totalCharged,
       payment_provider: provider,
       guest_notes: guestInfo.notes || null,
+      guest_birthday: cleanBirthday(guestInfo.birthday),
+      occasion: cleanOccasion(guestInfo.occasion),
       discount_code_id: discountCodeId,
       discount_code: discountCodeText,
       discount_amount_mxn: discountAmount,
