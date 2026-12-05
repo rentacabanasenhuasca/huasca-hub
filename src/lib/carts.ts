@@ -16,6 +16,7 @@ import { wrapBrandedEmail } from '@/lib/booking-emails'
 import { LOGO_CID, LOGO_PNG_BASE64 } from '@/lib/email-logo'
 import { SITE_URL } from '@/lib/site'
 import { isUuid } from '@/lib/is-uuid'
+import { birthdayLabel, cleanBirthday, cleanOccasion, occasionLabel } from '@/lib/occasions'
 
 export const ABANDON_AFTER_MINUTES = 20
 
@@ -28,7 +29,7 @@ export type CartInput = {
   checkin: string
   checkout: string
   guests: { adults: number; children: number; infants: number; pets: number }
-  guestInfo: { name: string; email: string; phone: string; notes?: string }
+  guestInfo: { name: string; email: string; phone: string; notes?: string; birthday?: string; occasion?: string }
   addonSelections: { addonId: string; quantity: number }[]
   discountCode?: string | null
   quotedTotal: number
@@ -50,6 +51,8 @@ export type CartRow = {
   guest_email: string | null
   guest_phone: string | null
   guest_notes: string | null
+  guest_birthday: string | null
+  occasion: string | null
   stage: CartStage
   payment_provider: string | null
   last_error: string | null
@@ -140,6 +143,8 @@ export async function saveCart(input: CartInput) {
     guest_email: clip(input.guestInfo.email, 200).toLowerCase(),
     guest_phone: clip(input.guestInfo.phone, 40),
     guest_notes: clip(input.guestInfo.notes, 1000) || null,
+    guest_birthday: cleanBirthday(input.guestInfo.birthday),
+    occasion: cleanOccasion(input.guestInfo.occasion),
     updated_at: new Date().toISOString(),
   }
 
@@ -251,6 +256,8 @@ async function notifyHost(supabase: SupabaseClient, cart: CartRow) {
     ['Etapa', STAGE_LABELS[cart.stage] + (failed && cart.last_error ? ` (${cart.last_error})` : '')],
   ]
   if (cart.discount_code) rows.push(['Cupón', cart.discount_code])
+  if (cart.occasion) rows.push(['Ocasión especial', occasionLabel(cart.occasion)])
+  if (cart.guest_birthday) rows.push(['Cumpleaños', birthdayLabel(cart.guest_birthday)])
   if (cart.guest_notes) rows.push(['Notas', cart.guest_notes])
 
   const body = `
