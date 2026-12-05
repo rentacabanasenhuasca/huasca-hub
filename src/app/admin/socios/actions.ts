@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from 'next/cache'
 import { HOME_CATALOG_TAG } from '@/lib/home-catalog'
+import { coordsFromMapsLink } from '@/lib/huasca-places'
 import { requireHost } from '@/lib/hosts'
 import { createServiceClient } from '@/lib/supabase/service'
 import { escapeHtml, guestPrice, mxn, sendPlainEmail, maskClabe } from '@/lib/partners'
@@ -74,9 +75,19 @@ export async function approvePartnerProperty(propertyId: string): Promise<Result
   if (!p.google_maps_link || ((p.arrival_instructions as string | null) ?? '').trim().length < 80) {
     return { error: 'Falta que el socio ponga su ubicación de Google Maps y cómo llegar. Pídele que edite su cabaña.' }
   }
+  // Ubicación para el mapa: si al guardar no se pudo leer de la liga, se
+  // vuelve a intentar al publicar.
+  const { data: loc } = await service.from('properties').select('lat, lng').eq('id', propertyId).maybeSingle()
+  const coords = loc?.lat == null || loc?.lng == null ? await coordsFromMapsLink(p.google_maps_link as string) : null
   const { error } = await service
     .from('properties')
-    .update({ partner_state: 'active', status: 'published', partner_approved_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .update({
+      partner_state: 'active',
+      status: 'published',
+      partner_approved_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      ...(coords ?? {}),
+    })
     .eq('id', propertyId)
   if (error) return { error: error.message }
   const partner = await partnerOf(service, p.partner_id as string)
