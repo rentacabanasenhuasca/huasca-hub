@@ -20,10 +20,11 @@ export async function GET(req: NextRequest) {
   if (!host) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
   let url = req.nextUrl.searchParams.get('u') ?? ''
+  const headers = req.nextUrl.searchParams.get('h') === '0' ? { 'Accept-Language': 'es-MX,es;q=0.9' } : HEADERS
   const trace: unknown[] = []
   for (let i = 0; i < 6 && url; i++) {
     try {
-      const res = await fetch(url, { redirect: 'manual', headers: HEADERS, signal: AbortSignal.timeout(8000) })
+      const res = await fetch(url, { redirect: 'manual', headers, signal: AbortSignal.timeout(8000) })
       const loc = res.headers.get('location')
       const step: Record<string, unknown> = { url: url.slice(0, 200), status: res.status, location: loc?.slice(0, 300) ?? null }
       if (!loc || res.status < 300 || res.status >= 400) {
@@ -34,6 +35,8 @@ export async function GET(req: NextRequest) {
         step.d3 = html.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)?.[0] ?? null
         step.init = html.match(/APP_INITIALIZATION_STATE=\[\[\[[^\]]{0,80}\]/)?.[0] ?? null
         step.title = html.match(/<title>([^<]{0,120})/)?.[1] ?? null
+        step.link = html.match(/https:\/\/www\.google\.[a-z.]+\/maps\/[^"'\s<>\\]+/)?.[0]?.slice(0, 300) ?? null
+        step.head = html.slice(0, 400)
         trace.push(step)
         break
       }
