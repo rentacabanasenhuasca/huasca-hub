@@ -26,6 +26,7 @@ import { syncOneIcalSource } from '@/lib/ical-sync'
 import { cleanGuest, createStay, type GuestInput } from '@/lib/manual-stays'
 import { loadStay, moveStay, updateStayPayment } from '@/lib/manual-stays-ops'
 import { SITE_URL } from '@/lib/site'
+import { coordsFromMapsLink } from '@/lib/huasca-places'
 
 type Result = { error: string | null }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -184,6 +185,7 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
     bathrooms,
     pet_friendly: formData.get('pet_friendly') === 'on',
     google_maps_link: mapsLink || null,
+    ...(await coordsFromMapsLink(mapsLink)),
     arrival_instructions: arrival,
     min_nights: minNights,
     partner_price_weekday: weekday,
