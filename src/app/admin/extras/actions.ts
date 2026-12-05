@@ -3,6 +3,9 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { requireHost } from '@/lib/hosts'
+import { createServiceClient } from '@/lib/supabase/service'
+import { escapeHtml, sendPlainEmail } from '@/lib/partners'
+import { SITE_URL } from '@/lib/site'
 
 type ActionState = { error: string | null }
 
@@ -35,6 +38,15 @@ async function replaceAddonProperties(
   addonId: string,
   propertyIds: string[]
 ) {
+  // Un extra de socio nunca queda "en todas las cabañas": sin selección, se
+  // queda en las cabañas de ese socio.
+  if (propertyIds.length === 0) {
+    const { data: a } = await supabase.from('addons').select('partner_id').eq('id', addonId).maybeSingle()
+    if (a?.partner_id) {
+      const { data: theirs } = await supabase.from('properties').select('id').eq('partner_id', a.partner_id)
+      propertyIds = (theirs ?? []).map((p) => p.id)
+    }
+  }
   await supabase.from('addon_properties').delete().eq('addon_id', addonId)
   if (propertyIds.length === 0) return { error: null }
 
@@ -116,7 +128,31 @@ export async function toggleAddonActive(addonId: string, active: boolean) {
   const host = await requireHost()
   const supabase = await createClient()
 
-  await supabase.from('addons').update({ active }).eq('id', addonId).eq('host_id', host.id)
+  const { data: addon } = await supabase
+    .from('addons')
+    .select('name, review_state, partner_id, partner_price_mxn')
+    .eq('id', addonId)
+    .eq('host_id', host.id)
+    .maybeSingle()
+  const approving = active && addon?.review_state === 'en_revision'
+  await supabase
+    .from('addons')
+    .update(approving ? { active, review_state: 'aprobado' } : { active })
+    .eq('id', addonId)
+    .eq('host_id', host.id)
+
+  // Extra de socio aprobado: se le avisa (sin mencionar el precio al huésped).
+  if (approving && addon?.partner_id) {
+    const { data: partner } = await createServiceClient().from('partners').select('name, email').eq('id', addon.partner_id).maybeSingle()
+    if (partner?.email) {
+      await sendPlainEmail(partner.email, `Tu extra ya está publicado: ${addon.name}`, [
+        `Hola ${escapeHtml(partner.name.split(' ')[0])},`,
+        `Revisamos tu extra <strong>${escapeHtml(addon.name)}</strong> y ya aparece para que los huéspedes lo agreguen al reservar tu cabaña. 🎉`,
+        `Cuando alguien lo pida te llega en el correo de la reserva, con la cantidad y lo que el huésped haya indicado. Tenlo listo para su llegada.`,
+        `Puedes editarlo o pausarlo en <a href="${SITE_URL}/socios/extras">${SITE_URL}/socios/extras</a>.`,
+      ])
+    }
+  }
 
   revalidatePath('/admin/extras')
 }
