@@ -12,6 +12,7 @@ import PublicAvailabilityGrid from '@/components/PublicAvailabilityGrid'
 import HeroCarousel from '@/components/HeroCarousel'
 import ForSaleBadge from '@/components/ForSaleBadge'
 import SiteFooter from '@/components/SiteFooter'
+import HuascaMap, { type MapCabin } from '@/components/HuascaMap'
 import { ambientFromCabins, resolveHomepagePhotos } from '@/lib/homepage-photos'
 import type { Metadata } from 'next'
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from '@/lib/site'
@@ -119,6 +120,18 @@ export default async function Home({
   }
 
   const jacuzziPropertyIds = new Set<string>(jacuzziOnly ? catalog.jacuzziPropertyIds : [])
+  // Cabañas para el mapa (todas las publicadas que tienen ubicación).
+  const mapCabins: MapCabin[] = (catalog.properties as { id: string; name: string; slug: string; lat: number | null; lng: number | null; weekday_price_mxn: number | null }[])
+    .filter((p) => p.lat != null && p.lng != null)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      lat: Number(p.lat),
+      lng: Number(p.lng),
+      cover: coverByProperty.get(p.id) ? optimizedImage(coverByProperty.get(p.id), 256) : null,
+      price: p.weekday_price_mxn ? Number(p.weekday_price_mxn) : null,
+    }))
   const heroMedia = catalog.heroMedia
 
   // Calendario de disponibilidad de todas las cabañas (verde/naranja), al
@@ -334,6 +347,7 @@ export default async function Home({
               <a href="#resultados" className="hover:underline underline-offset-8">Cabañas</a>
               <a href="#calendario-disponibilidad" className="hover:underline underline-offset-8">Disponibilidad</a>
               <a href="#cerca" className="hover:underline underline-offset-8">Qué hay cerca</a>
+              <a href="#mapa" className="hover:underline underline-offset-8">Mapa</a>
               <Link href="/extras" className="hover:underline underline-offset-8">Extras</Link>
               <Link href="/blog" className="hover:underline underline-offset-8">Blog</Link>
               <a href="#preguntas" className="hover:underline underline-offset-8">Preguntas</a>
@@ -616,6 +630,17 @@ export default async function Home({
           </ul>
         </div>
       </section>
+
+      {/* Mapa de cabañas y lugares */}
+      {mapCabins.length > 0 && (
+        <section id="mapa" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-24 md:px-10 md:pt-32">
+          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">Encuentra tu cabaña en el mapa</h2>
+          <p className="mt-5 mb-10 max-w-[36em] text-lg text-[#6f6d5c] md:text-[19px]">
+            Todas nuestras cabañas están a unos minutos del centro de Huasca. Busca la tuya y mira qué te queda cerca, de los Prismas a Mineral del Chico.
+          </p>
+          <HuascaMap cabins={mapCabins} />
+        </section>
+      )}
 
       {saleCount > 0 && (
         <section className="mx-auto max-w-[1240px] px-5 pt-24 md:px-10 md:pt-32">
