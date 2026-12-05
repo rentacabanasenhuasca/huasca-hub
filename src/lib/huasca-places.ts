@@ -116,15 +116,9 @@ export async function coordsFromMapsLink(link: string | null | undefined): Promi
 async function followMapsLink(start: string, headers: Record<string, string>) {
   let url = start
   try {
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const direct = findCoords(decodeURIComponent(url))
       if (direct) return direct
-      // Página de cookies de Google: la liga real va en "continue".
-      const cont = url.match(/[?&]continue=([^&]+)/)
-      if (/consent\.google\./.test(url) && cont) {
-        url = decodeURIComponent(cont[1])
-        continue
-      }
       const res = await fetch(url, { redirect: 'manual', headers, signal: AbortSignal.timeout(8000) })
       const next = res.headers.get('location')
       if (next && res.status >= 300 && res.status < 400) {
