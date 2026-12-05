@@ -168,8 +168,10 @@ export default function ReglamentoPage() {
 
       <Section title="8. Mascotas">
         <p>
-          Se permite un máximo de una mascota de más de 40 cm o dos de menos de 40 cm, sin costo adicional, siempre
-          que se respete la limpieza en áreas comunes y abiertas. No se permite que las mascotas suban a camas o
+          Solo las cabañas marcadas como pet friendly aceptan mascotas. Se permite un máximo de una mascota de más de
+          40 cm o dos de menos de 40 cm, siempre que se respete la limpieza en áreas comunes y abiertas. Algunas
+          cabañas no tienen costo por mascota y otras cobran una tarifa por mascota por estancia; el monto de cada
+          cabaña se muestra en su página y se suma al total al reservar. No se permite que las mascotas suban a camas o
           sillones; si esto sucede, se cobrará un costo de limpieza adicional de $1,000 MXN. Las mascotas deben
           portar correa en todo momento.
         </p>
