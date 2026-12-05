@@ -20,6 +20,7 @@ type Provider = 'stripe' | 'mercadopago'
 const MERCADOPAGO_ENABLED = false
 
 import type { AddonQuestion } from '@/lib/addons'
+import { MONTHS, OCCASIONS, cleanBirthday } from '@/lib/occasions'
 
 export type AddonOption = {
   id: string
@@ -60,6 +61,15 @@ export default function ReservarClient({
 }) {
   const router = useRouter()
   const [guestInfo, setGuestInfo] = useState<GuestInfo>(initialGuestInfo ?? { name: '', email: '', phone: '', notes: '' })
+  // Cumpleaños: día y mes por separado en pantalla, "MM-DD" al guardar.
+  const [birthdayDay, setBirthdayDay] = useState(() => (initialGuestInfo?.birthday ? String(Number(initialGuestInfo.birthday.slice(3, 5))) : ''))
+  const [birthdayMonth, setBirthdayMonth] = useState(() => (initialGuestInfo?.birthday ? String(Number(initialGuestInfo.birthday.slice(0, 2))) : ''))
+  function setBirthday(day: string, month: string) {
+    setBirthdayDay(day)
+    setBirthdayMonth(month)
+    const value = day && month ? cleanBirthday(`${month}-${day}`) : null
+    setGuestInfo((g) => ({ ...g, birthday: value ?? '' }))
+  }
   // Id del carrito de este checkout (para recuperar reservas abandonadas).
   const [cartId] = useState(() => resumeCartId ?? crypto.randomUUID())
   const [confirmed, setConfirmed] = useState(false)
@@ -432,8 +442,62 @@ export default function ReservarClient({
             onChange={(e) => setGuestInfo({ ...guestInfo, phone: e.target.value })}
             className="w-full rounded-xl border border-stone/25 px-3 py-2.5 text-sm text-navy-deep focus:outline-none focus:ring-2 focus:ring-gold/50"
           />
+          <div>
+            <label htmlFor="occasion" className="mb-1 block text-xs font-medium text-stone">
+              ¿Es una ocasión especial? (opcional)
+            </label>
+            <select
+              id="occasion"
+              value={guestInfo.occasion ?? ''}
+              onChange={(e) => setGuestInfo({ ...guestInfo, occasion: e.target.value })}
+              className="w-full rounded-xl border border-stone/25 bg-white px-3 py-2.5 text-sm text-navy-deep focus:outline-none focus:ring-2 focus:ring-gold/50"
+            >
+              <option value="">No, solo vengo a descansar</option>
+              {OCCASIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-medium text-stone">Tu cumpleaños (opcional)</p>
+            <div className="grid grid-cols-[90px_1fr] gap-2">
+              <select
+                aria-label="Día de tu cumpleaños"
+                value={birthdayDay}
+                onChange={(e) => setBirthday(e.target.value, birthdayMonth)}
+                className="w-full rounded-xl border border-stone/25 bg-white px-3 py-2.5 text-sm text-navy-deep focus:outline-none focus:ring-2 focus:ring-gold/50"
+              >
+                <option value="">Día</option>
+                {Array.from({ length: 31 }, (_, i) => String(i + 1)).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Mes de tu cumpleaños"
+                value={birthdayMonth}
+                onChange={(e) => setBirthday(birthdayDay, e.target.value)}
+                className="w-full rounded-xl border border-stone/25 bg-white px-3 py-2.5 text-sm text-navy-deep focus:outline-none focus:ring-2 focus:ring-gold/50"
+              >
+                <option value="">Mes</option>
+                {MONTHS.map((m, i) => (
+                  <option key={m} value={String(i + 1)}>
+                    {m.charAt(0).toUpperCase() + m.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="mt-1 text-[11px] text-stone">Si nos visitas cerca de tu cumpleaños, queremos tenerte un detalle.</p>
+          </div>
           <textarea
-            placeholder="Notas para tu anfitrión (opcional)"
+            placeholder={
+              guestInfo.occasion
+                ? 'Cuéntanos de la celebración: de quién es, qué te gustaría… (opcional)'
+                : '¿Algo que quieras comentarnos? (opcional)'
+            }
             value={guestInfo.notes}
             onChange={(e) => setGuestInfo({ ...guestInfo, notes: e.target.value })}
             rows={2}
