@@ -30,7 +30,7 @@ export async function setPartnerPricing(
   const service = createServiceClient()
   const { data: p } = await service
     .from('properties')
-    .select('id, partner_id, partner_price_weekday, partner_price_weekend, partner_extra_guest_fee')
+    .select('id, partner_id, partner_price_weekday, partner_price_weekend, partner_extra_guest_fee, partner_pet_fee')
     .eq('id', propertyId)
     .maybeSingle()
   if (!p?.partner_id) return { error: 'Esa cabaña no es de un socio.' }
@@ -47,6 +47,7 @@ export async function setPartnerPricing(
       weekday_price_mxn: guestPrice(Number(p.partner_price_weekday), markup),
       weekend_price_mxn: guestPrice(Number(p.partner_price_weekend), markup),
       extra_guest_fee_mxn: Number(p.partner_extra_guest_fee ?? 0) > 0 ? guestPrice(Number(p.partner_extra_guest_fee), markup) : 0,
+      pet_fee_mxn: Number(p.partner_pet_fee ?? 0) > 0 ? guestPrice(Number(p.partner_pet_fee), markup) : 0,
       admin_rating: r == null ? null : Math.round(r * 10) / 10,
       price_tier: t,
       updated_at: new Date().toISOString(),
