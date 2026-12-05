@@ -493,7 +493,7 @@ export default async function Home({
                     </div>
                     <p className="mt-2 text-[15px] text-[#6f6d5c]">
                       Hasta {property.capacity} huéspedes, {property.bedrooms} recámaras
-                      {property.pet_friendly ? ', pet friendly' : ''}
+                      {property.pet_friendly ? ' · 🐾 Acepta mascotas' : ' · 🚫 Sin mascotas'}
                     </p>
                     <p className="mt-3 font-semibold">
                       {!minNightsOk ? (
