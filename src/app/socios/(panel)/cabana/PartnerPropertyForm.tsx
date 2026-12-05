@@ -25,6 +25,10 @@ export type PartnerPropertyValues = {
   min_nights: number
   partner_price_weekday: number | ''
   partner_price_weekend: number | ''
+  // Para cuántas personas es el precio base, y cuánto cobra por cada persona
+  // extra por noche (0 = mismo precio sin importar cuántos vengan).
+  base_guests: number
+  extra_guest_fee: number | ''
   amenity_ids: string[]
   photos: string[]
   bed_rows: BedValue[]
@@ -72,6 +76,7 @@ export default function PartnerPropertyForm({
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [weekday, setWeekday] = useState<number | ''>(initial.partner_price_weekday)
   const [weekend, setWeekend] = useState<number | ''>(initial.partner_price_weekend)
+  const [extraFee, setExtraFee] = useState<number | ''>(initial.extra_guest_fee)
   const formRef = useRef<HTMLFormElement>(null)
 
   // Borrador: al abrir la página se vuelve a llenar con lo que había escrito.
@@ -86,7 +91,7 @@ export default function PartnerPropertyForm({
     if (!draft || Number(draft._ts || 0) < draftNotBefore) return
     const form = formRef.current
     for (const [key, value] of Object.entries(draft)) {
-      if (key === '_ts' || key === 'photo_url' || key === 'partner_price_weekday' || key === 'partner_price_weekend') continue
+      if (key === '_ts' || key === 'photo_url' || key === 'partner_price_weekday' || key === 'partner_price_weekend' || key === 'extra_guest_fee') continue
       const values = Array.isArray(value) ? value.map(String) : [String(value)]
       form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${key}"]`).forEach((el) => {
         if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = values.includes(el.value) || values.includes('on')
@@ -95,6 +100,7 @@ export default function PartnerPropertyForm({
     }
     if (typeof draft.partner_price_weekday === 'string' && draft.partner_price_weekday) setWeekday(Number(draft.partner_price_weekday))
     if (typeof draft.partner_price_weekend === 'string' && draft.partner_price_weekend) setWeekend(Number(draft.partner_price_weekend))
+    if (typeof draft.extra_guest_fee === 'string' && draft.extra_guest_fee) setExtraFee(Number(draft.extra_guest_fee))
     if (Array.isArray(draft.photo_url)) {
       const saved = draft.photo_url.map(String).filter((u) => u.includes(`/partners/${userId}/`))
       setPhotos((prev) => [...prev, ...saved.filter((u) => !prev.includes(u))])
@@ -120,7 +126,7 @@ export default function PartnerPropertyForm({
   useEffect(() => {
     saveDraft()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photos, weekday, weekend])
+  }, [photos, weekday, weekend, extraFee])
 
   // Si se guardó bien, el borrador ya no hace falta.
   useEffect(() => {
@@ -347,6 +353,27 @@ export default function PartnerPropertyForm({
             <input type="number" name="min_nights" min={1} max={30} defaultValue={initial.min_nights} className={input} />
           </div>
         </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className={label}>Tu precio por noche incluye hasta… (personas)</label>
+            <input type="number" name="base_guests" min={1} max={50} defaultValue={initial.base_guests} className={input} />
+            <p className="mt-1 text-[11px] text-stone">Si vienen más personas que esto, se cobra el extra de al lado.</p>
+          </div>
+          <div>
+            <label className={label}>Cobro por cada persona extra, por noche</label>
+            <input
+              type="number"
+              name="extra_guest_fee"
+              min={0}
+              step={50}
+              placeholder="0"
+              value={extraFee}
+              onChange={(e) => setExtraFee(e.target.value === '' ? '' : Number(e.target.value))}
+              className={input}
+            />
+            <p className="mt-1 text-[11px] text-stone">Déjalo en 0 si el precio es el mismo sin importar cuántos vengan.</p>
+          </div>
+        </div>
         {(weekday || weekend) && (
           <div className="rounded-xl bg-cream/70 p-3 text-xs text-stone space-y-1">
             {weekday ? (
@@ -357,6 +384,11 @@ export default function PartnerPropertyForm({
             {weekend ? (
               <p>
                 Fin de semana tú recibes <strong className="text-navy-deep">{money(net(weekend))}</strong> por noche.
+              </p>
+            ) : null}
+            {extraFee ? (
+              <p>
+                Por cada persona extra tú recibes <strong className="text-navy-deep">{money(net(extraFee))}</strong> por noche.
               </p>
             ) : null}
             <p>Es tu precio menos el {feePct}% de comisión. Huasca Retreats agrega su cargo de plataforma al precio que ve el huésped.</p>
