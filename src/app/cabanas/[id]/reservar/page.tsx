@@ -169,6 +169,8 @@ export default async function ReservarPage({
               stripePublishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''}
               mercadoPagoPublicKey={process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY ?? ''}
               resumeCartId={resumeCart?.id}
+              petFriendly={property.pet_friendly}
+              petFee={Number(property.pet_fee_mxn ?? 0)}
               initialGuestInfo={
                 resumeCart
                   ? {
