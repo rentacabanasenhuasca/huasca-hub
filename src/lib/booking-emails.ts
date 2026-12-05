@@ -10,6 +10,7 @@ import { sendEmail } from '@/lib/email'
 import { LOGO_CID, LOGO_PNG_BASE64 } from '@/lib/email-logo'
 import { EMAIL_PLACEHOLDERS } from '@/lib/email-placeholders'
 import { whatsappDigits } from '@/lib/sale-listings'
+import { birthdayLabel, occasionLabel } from '@/lib/occasions'
 
 // Se re-exporta desde aquí para no romper nada que ya importara
 // EMAIL_PLACEHOLDERS de este archivo — pero el dato real vive en
@@ -170,7 +171,7 @@ export async function sendBookingEmails(
   const { data: booking } = await supabase
     .from('bookings')
     .select(
-      `id, guest_name, guest_email, guest_phone, guest_notes, check_in, check_out, adults, children, infants,
+      `id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, check_in, check_out, adults, children, infants,
        pets, total_price_mxn, payment_provider, partner_id, partner_payout_mxn,
        partners ( name, email, phone, bank_name, bank_clabe ),
        properties ( id, name, host_id, arrival_instructions, google_maps_link, hosts ( name, email, phone ) )`
@@ -219,6 +220,8 @@ export async function sendBookingEmails(
     guest_email: booking.guest_email ?? '',
     guest_phone: booking.guest_phone ?? '',
     guest_notes: booking.guest_notes ?? '',
+    occasion: occasionLabel(booking.occasion) || 'Ninguna',
+    guest_birthday: birthdayLabel(booking.guest_birthday) || 'No lo indicó',
     property_name: property.name ?? '',
     check_in: booking.check_in ?? '',
     check_out: booking.check_out ?? '',
