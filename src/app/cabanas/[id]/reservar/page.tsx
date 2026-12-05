@@ -82,11 +82,11 @@ export default async function ReservarPage({
 
   // Liga de "retomar reserva" de un carrito abandonado: precarga los datos
   // que el huésped ya había llenado (el id del carrito no es adivinable).
-  let resumeCart: { id: string; guest_name: string | null; guest_email: string | null; guest_phone: string | null; guest_notes: string | null } | null = null
+  let resumeCart: { id: string; guest_name: string | null; guest_email: string | null; guest_phone: string | null; guest_notes: string | null; guest_birthday: string | null; occasion: string | null } | null = null
   if (sp.carrito && isUuid(sp.carrito)) {
     const { data } = await supabase
       .from('checkout_carts')
-      .select('id, guest_name, guest_email, guest_phone, guest_notes, stage')
+      .select('id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, stage')
       .eq('id', sp.carrito)
       .eq('property_id', property.id)
       .maybeSingle()
@@ -176,6 +176,8 @@ export default async function ReservarPage({
                       email: resumeCart.guest_email ?? '',
                       phone: resumeCart.guest_phone ?? '',
                       notes: resumeCart.guest_notes ?? '',
+                      birthday: resumeCart.guest_birthday ?? '',
+                      occasion: resumeCart.occasion ?? '',
                     }
                   : undefined
               }
