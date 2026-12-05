@@ -31,7 +31,7 @@ export default async function ReservarPage({
   const { data: property } = await supabase
     .from('properties')
     .select(
-      'id, host_id, name, slug, capacity, base_occupancy, max_children, max_infants, infants_count_toward_capacity, pet_friendly, weekday_price_mxn, weekend_price_mxn, extra_guest_fee_mxn, min_nights, booking_mode'
+      'id, host_id, name, slug, capacity, base_occupancy, max_children, max_infants, infants_count_toward_capacity, pet_friendly, weekday_price_mxn, weekend_price_mxn, extra_guest_fee_mxn, pet_fee_mxn, min_nights, booking_mode'
     )
     .eq(isUuid(id) ? 'id' : 'slug', id)
     .eq('status', 'published')
