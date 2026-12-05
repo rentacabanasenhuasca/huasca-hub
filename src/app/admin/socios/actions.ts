@@ -1,6 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
+import { HOME_CATALOG_TAG } from '@/lib/home-catalog'
 import { requireHost } from '@/lib/hosts'
 import { createServiceClient } from '@/lib/supabase/service'
 import { escapeHtml, guestPrice, mxn, sendPlainEmail, maskClabe } from '@/lib/partners'
@@ -87,8 +88,11 @@ export async function approvePartnerProperty(propertyId: string): Promise<Result
       `Tu panel: <a href="${SITE_URL}/socios">${SITE_URL}/socios</a>`,
     ])
   }
+  // Que el anuncio aparezca en el sitio en ese momento, sin esperar la caché.
+  updateTag(HOME_CATALOG_TAG)
   revalidatePath('/admin/socios')
   revalidatePath('/')
+  revalidatePath(`/cabanas/${p.slug}`)
   return { error: null }
 }
 
