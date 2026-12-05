@@ -46,6 +46,8 @@ export default function ReservarClient({
   mercadoPagoPublicKey,
   resumeCartId,
   initialGuestInfo,
+  petFriendly,
+  petFee,
 }: {
   propertyId: string
   checkin: string
@@ -58,8 +60,27 @@ export default function ReservarClient({
   // Liga de "retomar reserva" de un carrito abandonado (ver src/lib/carts.ts).
   resumeCartId?: string
   initialGuestInfo?: GuestInfo
+  // Pregunta obligatoria de mascotas: en cabañas pet friendly el huésped
+  // debe decir si lleva o no (y cuántas, porque puede tener costo); en las
+  // que no aceptan, debe confirmar que no llevará.
+  petFriendly: boolean
+  petFee: number
 }) {
   const router = useRouter()
+  const [petsSaidNo, setPetsSaidNo] = useState(false)
+  const [petsPickingYes, setPetsPickingYes] = useState(false)
+  const [petsUpdating, setPetsUpdating] = useState(false)
+  const [noPetsAck, setNoPetsAck] = useState(false)
+  useEffect(() => setPetsUpdating(false), [guests.pets, baseTotal])
+  const petsAnswered = petFriendly ? guests.pets > 0 || petsSaidNo : noPetsAck
+  // Cambiar el número de mascotas recalcula el total en el servidor.
+  function setPetsCount(n: number) {
+    const qs = new URLSearchParams(window.location.search)
+    if (n > 0) qs.set('pets', String(n))
+    else qs.delete('pets')
+    setPetsUpdating(true)
+    router.replace(`${window.location.pathname}?${qs.toString()}`, { scroll: false })
+  }
   const [guestInfo, setGuestInfo] = useState<GuestInfo>(initialGuestInfo ?? { name: '', email: '', phone: '', notes: '' })
   // Cumpleaños: día y mes por separado en pantalla, "MM-DD" al guardar.
   const [birthdayDay, setBirthdayDay] = useState(() => (initialGuestInfo?.birthday ? String(Number(initialGuestInfo.birthday.slice(3, 5))) : ''))
@@ -492,6 +513,69 @@ export default function ReservarClient({
             </div>
             <p className="mt-1 text-[11px] text-stone">Si nos visitas cerca de tu cumpleaños, queremos tenerte un detalle.</p>
           </div>
+          {petFriendly ? (
+            <div className="rounded-2xl border-2 border-gold/50 bg-gold/5 p-3">
+              <p className="text-sm font-semibold text-navy-deep">¿Viajas con mascotas? (obligatorio)</p>
+              <p className="mt-0.5 text-xs text-stone">
+                {petFee > 0
+                  ? `Esta cabaña acepta mascotas con un costo de $${petFee.toLocaleString('es-MX')} por mascota por estancia.`
+                  : 'Esta cabaña acepta mascotas sin costo, pero necesitamos saber si vienen.'}{' '}
+                Las mascotas no registradas no están permitidas.
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPetsSaidNo(true)
+                    setPetsPickingYes(false)
+                    if (guests.pets > 0) setPetsCount(0)
+                  }}
+                  className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${petsSaidNo && guests.pets === 0 ? 'border-navy bg-navy text-cream' : 'border-stone/25 bg-white text-navy-deep hover:border-gold'}`}
+                >
+                  No llevo mascotas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPetsSaidNo(false)
+                    setPetsPickingYes(true)
+                  }}
+                  className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${guests.pets > 0 || petsPickingYes ? 'border-navy bg-navy text-cream' : 'border-stone/25 bg-white text-navy-deep hover:border-gold'}`}
+                >
+                  Sí, llevo mascota
+                </button>
+              </div>
+              {(guests.pets > 0 || petsPickingYes) && (
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-xs text-stone">¿Cuántas?</span>
+                  {[1, 2, 3].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      disabled={petsUpdating}
+                      onClick={() => setPetsCount(n)}
+                      className={`h-9 w-9 rounded-full border text-sm font-medium transition ${guests.pets === n ? 'border-navy bg-navy text-cream' : 'border-stone/25 bg-white text-navy-deep hover:border-gold'}`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                  {petsUpdating && <span className="text-xs text-stone">Actualizando total…</span>}
+                </div>
+              )}
+              {guests.pets > 0 && petFee > 0 && (
+                <p className="mt-2 text-xs font-medium text-navy-deep">
+                  Incluido en el total: ${(petFee * guests.pets).toLocaleString('es-MX')} por {guests.pets} {guests.pets === 1 ? 'mascota' : 'mascotas'}.
+                </p>
+              )}
+            </div>
+          ) : (
+            <label className="flex items-start gap-2 rounded-2xl border-2 border-burnt-orange/40 bg-burnt-orange/5 p-3 text-sm text-navy-deep">
+              <input type="checkbox" checked={noPetsAck} onChange={(e) => setNoPetsAck(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#a4512f]" />
+              <span>
+                <b>🚫 Esta cabaña no acepta mascotas.</b> Confirmo que no llevaré mascotas. (obligatorio)
+              </span>
+            </label>
+          )}
           <textarea
             placeholder={
               guestInfo.occasion
@@ -509,11 +593,16 @@ export default function ReservarClient({
               saveCartAction(cartPayload())
               setConfirmed(true)
             }}
-            disabled={!infoComplete || missingAddonAnswers.length > 0}
+            disabled={!infoComplete || missingAddonAnswers.length > 0 || !petsAnswered || petsUpdating}
             className="w-full rounded-full bg-navy px-4 py-2.5 text-sm font-medium text-cream hover:bg-navy-deep transition disabled:opacity-40"
           >
             Continuar al pago
           </button>
+          {infoComplete && !petsAnswered && (
+            <p className="text-xs text-burnt-orange text-center">
+              {petFriendly ? 'Indica si viajas con mascotas para continuar.' : 'Confirma que no llevarás mascotas para continuar.'}
+            </p>
+          )}
           {missingAddonAnswers.length > 0 && (
             <p className="text-xs text-burnt-orange text-center">
               Completa los datos de tu extra arriba — falta: {missingAddonAnswers[0].split(': ').slice(1).join(': ')}
