@@ -68,10 +68,21 @@ const BROWSER_HEADERS = {
 
 export async function coordsFromMapsLink(link: string | null | undefined): Promise<{ lat: number; lng: number } | null> {
   if (!link) return null
-  let url = link.trim()
-  if (!/^https?:\/\//i.test(url)) return null
+  const start = link.trim()
+  if (!/^https?:\/\//i.test(start)) return null
+  // Primero sin parecer navegador (así Google contesta con redirecciones
+  // normales); si no sale, como navegador.
+  for (const headers of [{ 'Accept-Language': 'es-MX,es;q=0.9' }, BROWSER_HEADERS]) {
+    const found = await followMapsLink(start, headers)
+    if (found) return found
+  }
+  return null
+}
+
+async function followMapsLink(start: string, headers: Record<string, string>) {
+  let url = start
   try {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       const direct = findCoords(decodeURIComponent(url))
       if (direct) return direct
       // Página de cookies de Google: la liga real va en "continue".
@@ -80,7 +91,7 @@ export async function coordsFromMapsLink(link: string | null | undefined): Promi
         url = decodeURIComponent(cont[1])
         continue
       }
-      const res = await fetch(url, { redirect: 'manual', headers: BROWSER_HEADERS, signal: AbortSignal.timeout(8000) })
+      const res = await fetch(url, { redirect: 'manual', headers, signal: AbortSignal.timeout(8000) })
       const next = res.headers.get('location')
       if (next && res.status >= 300 && res.status < 400) {
         url = new URL(next, url).toString()
@@ -90,7 +101,15 @@ export async function coordsFromMapsLink(link: string | null | undefined): Promi
       const html = await res.text()
       const meta = html.match(/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/)
       if (meta) return { lat: Number(meta[1]), lng: Number(meta[2]) }
-      return findCoords(html)
+      const inHtml = findCoords(html)
+      if (inHtml) return inHtml
+      // Página intermedia con la liga real escrita adentro.
+      const link = html.match(/https:\/\/www\.google\.[a-z.]+\/maps\/[^"'\s<>\\]+/)
+      if (link && link[0] !== url) {
+        url = link[0].replace(/&amp;/g, '&')
+        continue
+      }
+      return null
     }
   } catch {
     return null
