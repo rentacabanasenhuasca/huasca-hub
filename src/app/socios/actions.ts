@@ -148,6 +148,8 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
   // Precio base para N personas; más personas pagan el extra por noche.
   const baseGuests = Math.max(1, Math.min(capacity, num(formData, 'base_guests') ?? capacity))
   const extraFee = Math.max(0, Math.round(num(formData, 'extra_guest_fee') ?? 0))
+  const petsAllowed = formData.get('pet_friendly') === 'on'
+  const petFee = petsAllowed ? Math.max(0, Math.round(num(formData, 'pet_fee') ?? 0)) : 0
   const bedrooms = Math.max(0, num(formData, 'bedrooms') ?? 1)
   const beds = Math.max(0, num(formData, 'beds') ?? 1)
   const bathrooms = Math.max(0, num(formData, 'bathrooms') ?? 1)
@@ -185,6 +187,8 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
     base_occupancy: baseGuests,
     partner_extra_guest_fee: extraFee,
     extra_guest_fee_mxn: extraFee > 0 ? guestPrice(extraFee) : 0,
+    partner_pet_fee: petFee,
+    pet_fee_mxn: petFee > 0 ? guestPrice(petFee) : 0,
     bedrooms,
     beds,
     bathrooms,
@@ -214,6 +218,7 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
     payload.weekday_price_mxn = guestPrice(weekday, markup)
     payload.weekend_price_mxn = guestPrice(weekend, markup)
     payload.extra_guest_fee_mxn = extraFee > 0 ? guestPrice(extraFee, markup) : 0
+    payload.pet_fee_mxn = petFee > 0 ? guestPrice(petFee, markup) : 0
     const { error } = await service.from('properties').update(payload).eq('id', id)
     if (error) return { error: `No se pudo guardar: ${error.message}` }
   } else {
@@ -266,6 +271,7 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
     extraFee > 0
       ? `Precio para ${baseGuests} persona${baseGuests === 1 ? '' : 's'}; +$${extraFee} por persona extra por noche (huésped: +$${payload.extra_guest_fee_mxn}).`
       : `Mismo precio para cualquier número de personas (hasta ${capacity}).`
+  const petsLine = !petsAllowed ? 'No acepta mascotas.' : petFee > 0 ? `Mascotas: $${petFee} por mascota por estancia (huésped: $${payload.pet_fee_mxn}).` : 'Acepta mascotas sin costo.'
   await service.from('property_beds').delete().eq('property_id', id!)
   if (bedRows.length > 0) await service.from('property_beds').insert(bedRows)
 
@@ -290,7 +296,7 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
   if (isNew) {
     await notifyAdmin(`Cabaña nueva por revisar: ${name}`, [
       `<strong>${escapeHtml(partner.name)}</strong> registró la cabaña <strong>${escapeHtml(name)}</strong>.`,
-      `Precio del socio: $${weekday} entre semana / $${weekend} fin de semana.<br />El huésped verá: $${payload.weekday_price_mxn} / $${payload.weekend_price_mxn} (puedes cambiar tu margen en Admin → Socios).<br />${guestsLine}`,
+      `Precio del socio: $${weekday} entre semana / $${weekend} fin de semana.<br />El huésped verá: $${payload.weekday_price_mxn} / $${payload.weekend_price_mxn} (puedes cambiar tu margen en Admin → Socios).<br />${guestsLine}<br />${petsLine}`,
       `<a href="${SITE_URL}/cabanas/${id}?vista=previa">Ver el anuncio tal como lo verá el huésped</a> (vista previa, todavía no está publicado).`,
       `Puedes cambiar fotos, textos o lo que necesites en <a href="${SITE_URL}/admin/propiedades/${id}">${SITE_URL}/admin/propiedades/${id}</a> y publicarla desde la misma vista previa o en <a href="${SITE_URL}/admin/socios">Admin → Socios</a>.`,
     ])
@@ -299,7 +305,7 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
     // te llegó el correo de "Cabaña nueva por revisar" y ves lo más reciente.
     await notifyAdmin(`Un socio editó su cabaña: ${name}`, [
       `<strong>${escapeHtml(partner.name)}</strong> guardó cambios en <strong>${escapeHtml(name)}</strong>.`,
-      `Precio del socio: $${weekday} / $${weekend} (huésped: $${payload.weekday_price_mxn} / $${payload.weekend_price_mxn}). ${guestsLine} Mínimo de noches: ${minNights}.`,
+      `Precio del socio: $${weekday} / $${weekend} (huésped: $${payload.weekday_price_mxn} / $${payload.weekend_price_mxn}). ${guestsLine} ${petsLine} Mínimo de noches: ${minNights}.`,
       `Puedes revisarla en <a href="${SITE_URL}/admin/propiedades/${id}">${SITE_URL}/admin/propiedades/${id}</a>.`,
     ])
   }
