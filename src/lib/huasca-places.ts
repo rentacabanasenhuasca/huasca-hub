@@ -38,8 +38,7 @@ export function directionsUrl(lat: number, lng: number) {
 //
 // Ojo: muchas ligas compartidas desde el celular llevan solo el nombre y el
 // id del lugar, sin coordenadas en la dirección. En ese caso se abre la
-// página del lugar y se leen de ahí (Google las pone en la imagen de vista
-// previa: "staticmap?center=lat%2Clng").
+// página del lugar y se leen de los datos del lugar que Google carga ahí.
 const COORD_PATTERNS = [
   /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, // pin del lugar
   /\/search\/(-?\d+\.\d+),\s*\+?(-?\d+\.\d+)/, // punto suelto
@@ -47,14 +46,38 @@ const COORD_PATTERNS = [
   /@(-?\d+\.\d+),(-?\d+\.\d+)/, // centro de la vista
 ]
 
+// Solo se aceptan puntos dentro de México: si Google no reconoce el lugar,
+// a veces devuelve el centro del país del servidor (Finlandia).
+function inMexico(lat: number, lng: number) {
+  return lat > 14.3 && lat < 32.9 && lng > -118.6 && lng < -86.5
+}
+
 function findCoords(text: string) {
   for (const re of COORD_PATTERNS) {
     const m = text.match(re)
     if (m) {
       const lat = Number(m[1])
       const lng = Number(m[2])
-      if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng }
+      if (Number.isFinite(lat) && Number.isFinite(lng) && inMexico(lat, lng)) return { lat, lng }
     }
+  }
+  return null
+}
+
+// En la página del lugar viene una liga a "/maps/preview/place?..." que
+// regresa los datos del lugar; ahí van sus coordenadas como [null,null,lat,lng].
+async function coordsFromPreview(html: string, base: string, headers: Record<string, string>) {
+  const m = html.match(/href="(\/maps\/preview\/place\?[^"]+)"/)
+  if (!m) return null
+  const url = new URL(m[1].replace(/&amp;/g, '&'), base)
+  url.searchParams.set('gl', 'mx')
+  const res = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(8000) })
+  if (!res.ok) return null
+  const text = await res.text()
+  for (const hit of text.matchAll(/null,null,(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)\]/g)) {
+    const lat = Number(hit[1])
+    const lng = Number(hit[2])
+    if (inMexico(lat, lng)) return { lat, lng }
   }
   return null
 }
@@ -99,8 +122,8 @@ async function followMapsLink(start: string, headers: Record<string, string>) {
       }
       if (!res.ok) return null
       const html = await res.text()
-      const meta = html.match(/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/)
-      if (meta) return { lat: Number(meta[1]), lng: Number(meta[2]) }
+      const fromPreview = await coordsFromPreview(html, url, headers)
+      if (fromPreview) return fromPreview
       const inHtml = findCoords(html)
       if (inHtml) return inHtml
       // Página intermedia con la liga real escrita adentro.
