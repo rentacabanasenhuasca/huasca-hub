@@ -12,6 +12,8 @@ export const EMAIL_PLACEHOLDERS: { key: string; label: string }[] = [
   { key: 'guest_email', label: 'Correo del huésped' },
   { key: 'guest_phone', label: 'Teléfono del huésped' },
   { key: 'guest_notes', label: 'Notas del huésped' },
+  { key: 'occasion', label: 'Ocasión especial (cumpleaños, aniversario…)' },
+  { key: 'guest_birthday', label: 'Cumpleaños del huésped' },
   { key: 'property_name', label: 'Nombre de la cabaña' },
   { key: 'check_in', label: 'Fecha de llegada' },
   { key: 'check_out', label: 'Fecha de salida' },
