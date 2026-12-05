@@ -52,6 +52,13 @@ function inMexico(lat: number, lng: number) {
   return lat > 14.3 && lat < 32.9 && lng > -118.6 && lng < -86.5
 }
 
+// Para datos que no vienen escritos en la liga (vista centrada de Google):
+// solo se aceptan en la zona de Huasca y alrededores, para no guardar un
+// punto genérico (por ejemplo, el centro del país) si Google no ubica el lugar.
+function inHidalgoArea(lat: number, lng: number) {
+  return lat > 19.6 && lat < 21.0 && lng > -99.5 && lng < -97.8
+}
+
 function findCoords(text: string) {
   for (const re of COORD_PATTERNS) {
     const m = text.match(re)
@@ -65,7 +72,7 @@ function findCoords(text: string) {
 }
 
 // En la página del lugar viene una liga a "/maps/preview/place?..." que
-// regresa los datos del lugar; ahí van sus coordenadas como [null,null,lat,lng].
+// regresa los datos del lugar, con el mapa centrado en él.
 async function coordsFromPreview(html: string, base: string, headers: Record<string, string>) {
   const m = html.match(/href="(\/maps\/preview\/place\?[^"]+)"/)
   if (!m) return null
@@ -74,10 +81,14 @@ async function coordsFromPreview(html: string, base: string, headers: Record<str
   const res = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(8000) })
   if (!res.ok) return null
   const text = await res.text()
-  for (const hit of text.matchAll(/null,null,(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)\]/g)) {
+  // La vista del mapa viene centrada en el lugar: [[altura, lng, lat], ...
+  const camera = text.match(/\[\[\d+(?:\.\d+)?,(-?\d+\.\d+),(-?\d+\.\d+)\]/)
+  if (camera && inHidalgoArea(Number(camera[2]), Number(camera[1]))) return { lat: Number(camera[2]), lng: Number(camera[1]) }
+  // Si no, el primer par lat,lng que caiga en la zona.
+  for (const hit of text.matchAll(/(-?\d{1,2}\.\d{4,}),(-?\d{2,3}\.\d{4,})/g)) {
     const lat = Number(hit[1])
     const lng = Number(hit[2])
-    if (inMexico(lat, lng)) return { lat, lng }
+    if (inHidalgoArea(lat, lng)) return { lat, lng }
   }
   return null
 }
@@ -125,7 +136,7 @@ async function followMapsLink(start: string, headers: Record<string, string>) {
       const fromPreview = await coordsFromPreview(html, url, headers)
       if (fromPreview) return fromPreview
       const inHtml = findCoords(html)
-      if (inHtml) return inHtml
+      if (inHtml && inHidalgoArea(inHtml.lat, inHtml.lng)) return inHtml
       // Página intermedia con la liga real escrita adentro.
       const link = html.match(/https:\/\/www\.google\.[a-z.]+\/maps\/[^"'\s<>\\]+/)
       if (link && link[0] !== url) {
