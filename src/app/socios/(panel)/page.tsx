@@ -60,10 +60,8 @@ export default async function SociosHome({ searchParams }: { searchParams: Promi
             Todavía no registras tu cuenta para recibir pagos.{' '}
             <Link href="/socios/datos" className="text-navy-deep underline underline-offset-2">Registrarla</Link>
           </p>
-        ) : partner.bank_verified_at ? (
-          <p className="text-sm text-emerald-700">✅ Cuenta verificada: {partner.bank_name ?? 'banco'} terminación {partner.bank_clabe!.slice(-4)}.</p>
         ) : (
-          <p className="text-sm text-stone">⏳ Recibimos tus datos ({partner.bank_name ?? 'banco'} terminación {partner.bank_clabe!.slice(-4)}). Los estamos verificando.</p>
+          <p className="text-sm text-emerald-700">✅ Cuenta registrada: {partner.bank_name ?? 'banco'} terminación {partner.bank_clabe!.slice(-4)}.</p>
         )}
       </section>
 
