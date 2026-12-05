@@ -12,14 +12,14 @@ const PROPERTY_COLUMNS =
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-async function loadCabin(idOrSlug: string) {
+async function loadCabin(idOrSlug: string, includeUnpublished = false) {
   const supabase = createServiceClient()
-  const { data: property } = await supabase
+  let query = supabase
     .from('properties')
     .select(PROPERTY_COLUMNS)
     .eq(UUID_RE.test(idOrSlug) ? 'id' : 'slug', idOrSlug)
-    .eq('status', 'published')
-    .maybeSingle()
+  if (!includeUnpublished) query = query.eq('status', 'published')
+  const { data: property } = await query.maybeSingle()
   if (!property) return null
 
   const [{ data: photos }, { data: propertyAmenities }, { data: propertyBeds }, { data: host }] = await Promise.all([
@@ -49,7 +49,13 @@ async function loadCabin(idOrSlug: string) {
   }
 }
 
-export const getCabinData = unstable_cache(loadCabin, ['cabin-data-v1'], {
+// Vista previa para el administrador: incluye cabañas sin publicar y no usa
+// caché, para ver los cambios al instante.
+export function getCabinPreviewData(idOrSlug: string) {
+  return loadCabin(idOrSlug, true)
+}
+
+export const getCabinData = unstable_cache((idOrSlug: string) => loadCabin(idOrSlug), ['cabin-data-v1'], {
   revalidate: 60,
   tags: [HOME_CATALOG_TAG],
 })
