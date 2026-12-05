@@ -29,6 +29,8 @@ export type PartnerPropertyValues = {
   // extra por noche (0 = mismo precio sin importar cuántos vengan).
   base_guests: number
   extra_guest_fee: number | ''
+  // Cobro por mascota, una vez por estancia (0 = sin costo).
+  pet_fee: number | ''
   amenity_ids: string[]
   photos: string[]
   bed_rows: BedValue[]
@@ -77,6 +79,7 @@ export default function PartnerPropertyForm({
   const [weekday, setWeekday] = useState<number | ''>(initial.partner_price_weekday)
   const [weekend, setWeekend] = useState<number | ''>(initial.partner_price_weekend)
   const [extraFee, setExtraFee] = useState<number | ''>(initial.extra_guest_fee)
+  const [pets, setPets] = useState<boolean>(initial.pet_friendly)
   const formRef = useRef<HTMLFormElement>(null)
 
   // Borrador: al abrir la página se vuelve a llenar con lo que había escrito.
@@ -91,7 +94,7 @@ export default function PartnerPropertyForm({
     if (!draft || Number(draft._ts || 0) < draftNotBefore) return
     const form = formRef.current
     for (const [key, value] of Object.entries(draft)) {
-      if (key === '_ts' || key === 'photo_url' || key === 'partner_price_weekday' || key === 'partner_price_weekend' || key === 'extra_guest_fee') continue
+      if (key === '_ts' || key === 'photo_url' || key === 'pet_friendly' || key === 'partner_price_weekday' || key === 'partner_price_weekend' || key === 'extra_guest_fee') continue
       const values = Array.isArray(value) ? value.map(String) : [String(value)]
       form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${key}"]`).forEach((el) => {
         if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = values.includes(el.value) || values.includes('on')
@@ -101,6 +104,7 @@ export default function PartnerPropertyForm({
     if (typeof draft.partner_price_weekday === 'string' && draft.partner_price_weekday) setWeekday(Number(draft.partner_price_weekday))
     if (typeof draft.partner_price_weekend === 'string' && draft.partner_price_weekend) setWeekend(Number(draft.partner_price_weekend))
     if (typeof draft.extra_guest_fee === 'string' && draft.extra_guest_fee) setExtraFee(Number(draft.extra_guest_fee))
+    setPets(draft.pet_friendly === 'on')
     if (Array.isArray(draft.photo_url)) {
       const saved = draft.photo_url.map(String).filter((u) => u.includes(`/partners/${userId}/`))
       setPhotos((prev) => [...prev, ...saved.filter((u) => !prev.includes(u))])
@@ -230,8 +234,15 @@ export default function PartnerPropertyForm({
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm text-navy-deep">
-          <input type="checkbox" name="pet_friendly" defaultChecked={initial.pet_friendly} /> Acepto mascotas
+          <input type="checkbox" name="pet_friendly" checked={pets} onChange={(e) => setPets(e.target.checked)} /> Acepto mascotas
         </label>
+        {pets && (
+          <div className="max-w-xs">
+            <label className={label}>Cobro por mascota, por estancia</label>
+            <input type="number" name="pet_fee" min={0} step={50} placeholder="0" defaultValue={initial.pet_fee} className={input} />
+            <p className="mt-1 text-[11px] text-stone">Se cobra una vez por cada mascota, sin importar las noches. Déjalo en 0 si no cobras.</p>
+          </div>
+        )}
       </section>
 
       <section className="rounded-2xl border border-stone/15 bg-white p-5 space-y-3">
