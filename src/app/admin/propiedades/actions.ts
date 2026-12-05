@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { requireHost } from '@/lib/hosts'
 import { generateUniqueSlug } from '@/lib/slug'
 import { removeUnreferencedFiles } from '@/lib/storage-cleanup'
+import { coordsFromMapsLink } from '@/lib/huasca-places'
 
 type ActionState = { error: string | null }
 
@@ -30,6 +31,19 @@ function parseMinNightsByDay(formData: FormData): Record<string, number> {
     if (n !== null && n >= 1) result[d] = n
   }
   return result
+}
+
+// La ubicación del mapa sale de la liga de Google Maps. Si la liga no se
+// puede leer, se usan la latitud y longitud escritas a mano (en Huasca la
+// longitud siempre es negativa: si se escribió sin el signo, se corrige).
+async function fillCoords(payload: { google_maps_link: string | null; lat: number | null; lng: number | null }) {
+  const fromLink = await coordsFromMapsLink(payload.google_maps_link)
+  if (fromLink) {
+    payload.lat = fromLink.lat
+    payload.lng = fromLink.lng
+  } else if (payload.lng != null && payload.lng > 0 && payload.lat != null && payload.lat > 14 && payload.lat < 33) {
+    payload.lng = -payload.lng
+  }
 }
 
 function buildPropertyPayload(formData: FormData) {
@@ -173,6 +187,7 @@ export async function createProperty(_prev: ActionState, formData: FormData): Pr
   const supabase = await createClient()
 
   const payload = buildPropertyPayload(formData)
+  await fillCoords(payload)
   if (!payload.name) return { error: 'El nombre de la propiedad es obligatorio.' }
   if (payload.weekday_price_mxn <= 0 || payload.weekend_price_mxn <= 0) {
     return { error: 'Define un precio entre semana y fin de semana mayor a 0.' }
@@ -211,6 +226,7 @@ export async function updateProperty(
   const supabase = await createClient()
 
   const payload = buildPropertyPayload(formData)
+  await fillCoords(payload)
   if (!payload.name) return { error: 'El nombre de la propiedad es obligatorio.' }
 
   // Mientras la propiedad siga en borrador (todavía no es pública), su URL se
