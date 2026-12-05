@@ -187,7 +187,7 @@ export async function sendBookingEmails(
 
   const { data: bookingAddons } = await supabase
     .from('booking_addons')
-    .select('name, unit_price_mxn, quantity, subtotal_mxn, answers')
+    .select('name, unit_price_mxn, quantity, subtotal_mxn, answers, partner_id')
     .eq('booking_id', bookingId)
 
   const addonsText = (bookingAddons ?? []).length
@@ -360,6 +360,24 @@ export async function sendBookingEmails(
           `Hola ${data.guest_name.split(' ')[0]}, soy ${partner.name.split(' ')[0]}, anfitrión de ${data.property_name} (reservaste por Huasca Retreats). Te escribo para coordinar tu llegada el ${data.check_in}. 🙌`,
           'Escribir por WhatsApp al huésped'
         ),
+        // Extras del socio que pidió el huésped (sin precios: el socio no ve
+        // lo que pagó el huésped; su parte ya va incluida en "Recibes").
+        (() => {
+          const mine = (bookingAddons ?? []).filter((a) => a.partner_id && a.partner_id === booking.partner_id)
+          if (mine.length === 0) return ''
+          return (
+            `<strong>🎁 Extras que pidió el huésped (tenlos listos para su llegada):</strong><br />` +
+            mine
+              .map(
+                (a) =>
+                  `• ${esc(a.name)}${a.quantity > 1 ? ` x${a.quantity}` : ''}` +
+                  ((a.answers as { label: string; value: string }[] | null) ?? [])
+                    .map((ans) => `<br />&nbsp;&nbsp;– ${esc(ans.label)}: ${esc(ans.value)}`)
+                    .join('')
+              )
+              .join('<br />')
+          )
+        })(),
         `Tú eres responsable de recibir al huésped, de la limpieza y de su atención durante la estancia.`,
         `<strong>Recibes:</strong> ${money(payout)}, que te depositamos el ${payDate} (día siguiente del check-in)` +
           (partner.bank_clabe ? ` a tu cuenta terminación ${partner.bank_clabe.slice(-4)}.` : '. ⚠️ Registra tus datos de pago en tu panel para poder depositarte.'),
