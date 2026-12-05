@@ -15,7 +15,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 export const HOME_CATALOG_TAG = 'home-catalog'
 
 const PROPERTY_COLUMNS =
-  'id, host_id, name, slug, capacity, bedrooms, bathrooms, weekday_price_mxn, weekend_price_mxn, base_occupancy, extra_guest_fee_mxn, min_nights, pet_friendly, max_children, max_infants, infants_count_toward_capacity, booking_mode, for_sale, hide_calendar, admin_rating, price_tier'
+  'id, host_id, name, slug, capacity, bedrooms, bathrooms, weekday_price_mxn, weekend_price_mxn, base_occupancy, extra_guest_fee_mxn, min_nights, pet_friendly, max_children, max_infants, infants_count_toward_capacity, booking_mode, for_sale, hide_calendar, admin_rating, price_tier, lat, lng'
 
 async function loadHomeCatalog() {
   const supabase = createServiceClient()
@@ -89,7 +89,7 @@ async function loadHomeCatalog() {
   }
 }
 
-export const getHomeCatalog = unstable_cache(loadHomeCatalog, ['home-catalog-v1'], {
+export const getHomeCatalog = unstable_cache(loadHomeCatalog, ['home-catalog-v2'], {
   revalidate: 60,
   tags: [HOME_CATALOG_TAG],
 })
