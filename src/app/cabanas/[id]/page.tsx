@@ -204,6 +204,7 @@ export default async function CabanaPage({
   let isFree = true
   let minNightsOk = true
   let minGuestsCharged: number | null = null
+  let petFee = 0
 
   // Noches ocupadas de los próximos 12 meses, para el calendario de la cabaña.
   const availabilityStart = todayInMexicoStr()
@@ -230,6 +231,7 @@ export default async function CabanaPage({
     minNightsOk = quote.minNightsOk
     isFree = quote.isFree
     minGuestsCharged = quote.minGuestsCharged
+    petFee = quote.petFee
   }
 
   const fitsGuests = fitsProperty(property, guests)
@@ -346,7 +348,7 @@ export default async function CabanaPage({
             ) : null}
             <p className="mt-4 text-lg text-[#6f6d5c]">
               Hasta {property.capacity} huéspedes, {property.bedrooms} recámaras, {property.beds} camas y{' '}
-              {property.bathrooms} baños{property.pet_friendly ? '. Pet friendly' : ''}
+              {property.bathrooms} baños{property.pet_friendly ? (Number(property.pet_fee_mxn ?? 0) > 0 ? `. Pet friendly ($${Number(property.pet_fee_mxn).toLocaleString('es-MX')} por mascota)` : '. Pet friendly sin costo') : ''}
             </p>
 
             {bedsByRoom.size > 0 && (
@@ -503,6 +505,9 @@ export default async function CabanaPage({
                       <p className="mt-1 text-xs text-stone">
                         En estas fechas la tarifa mínima es para {minGuestsCharged} personas; el total ya lo incluye.
                       </p>
+                    )}
+                    {petFee > 0 && (
+                      <p className="mt-1 text-xs text-stone">Incluye ${Math.round(petFee).toLocaleString('es-MX')} por mascota{guests.pets === 1 ? '' : 's'}.</p>
                     )}
                     <TrackedBookLink
                       href={`/cabanas/${property.slug}/reservar?checkin=${checkin}&checkout=${checkout}&adults=${guests.adults}&children=${guests.children}&infants=${guests.infants}&pets=${guests.pets}`}
