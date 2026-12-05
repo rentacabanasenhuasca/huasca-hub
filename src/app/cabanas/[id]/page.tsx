@@ -348,8 +348,17 @@ export default async function CabanaPage({
             ) : null}
             <p className="mt-4 text-lg text-[#6f6d5c]">
               Hasta {property.capacity} huéspedes, {property.bedrooms} recámaras, {property.beds} camas y{' '}
-              {property.bathrooms} baños{property.pet_friendly ? (Number(property.pet_fee_mxn ?? 0) > 0 ? `. Pet friendly ($${Number(property.pet_fee_mxn).toLocaleString('es-MX')} por mascota)` : '. Pet friendly sin costo') : ''}
+              {property.bathrooms} baños.
             </p>
+            {property.pet_friendly ? (
+              <p className="mt-3 inline-block rounded-full bg-[#e6efe3] px-3 py-1 text-[15px] font-semibold text-[#2f5a2a]">
+                🐾 Acepta mascotas{Number(property.pet_fee_mxn ?? 0) > 0 ? ` · $${Number(property.pet_fee_mxn).toLocaleString('es-MX')} por mascota por estancia` : ' · sin costo'}
+              </p>
+            ) : (
+              <p className="mt-3 inline-block rounded-full border border-burnt-orange/40 bg-burnt-orange/10 px-3 py-1 text-[15px] font-semibold text-burnt-orange">
+                🚫 No se aceptan mascotas
+              </p>
+            )}
 
             {bedsByRoom.size > 0 && (
               <div className="mt-3 space-y-0.5 text-[15px] text-[#6f6d5c]">
@@ -376,6 +385,9 @@ export default async function CabanaPage({
                       {label}
                     </li>
                   ))}
+                  <li className={`border-b border-[#ddd6c8] py-3 text-[15px] font-semibold ${property.pet_friendly ? 'text-[#2f5a2a]' : 'text-burnt-orange'}`}>
+                    {property.pet_friendly ? '🐾 Se aceptan mascotas' : '🚫 No se aceptan mascotas'}
+                  </li>
                 </ul>
               </div>
             )}
@@ -457,7 +469,7 @@ export default async function CabanaPage({
               />
               <label className="block">
                 <span className="block text-xs font-medium text-stone mb-1">Huéspedes</span>
-                <GuestPicker defaultGuests={guests} />
+                <GuestPicker defaultGuests={guests} petsAllowed={property.pet_friendly} />
               </label>
               {/* Si ya hay una búsqueda con resultado, el total y el botón de
                   "Reservar y pagar" de abajo ya son el CTA principal — este
@@ -481,6 +493,10 @@ export default async function CabanaPage({
                 {!isFree ? (
                   <p className="text-burnt-orange">
                     Esta cabaña ya no está disponible para esas fechas.
+                  </p>
+                ) : guests.pets > 0 && !property.pet_friendly ? (
+                  <p className="font-semibold text-burnt-orange">
+                    🚫 Esta cabaña no acepta mascotas. Quita la mascota o busca una cabaña pet friendly.
                   </p>
                 ) : !fitsGuests ? (
                   <p className="text-burnt-orange">
@@ -545,7 +561,7 @@ export default async function CabanaPage({
               ) : null}
               {!whatsappOnly && (
                 <p className="text-xs text-stone text-center mt-2.5">
-                  Por ahora las reservas se confirman directo contigo. El pago en línea llega pronto.
+                  Paga en línea de forma segura con tarjeta, o escríbenos si tienes dudas.
                 </p>
               )}
             </div>
