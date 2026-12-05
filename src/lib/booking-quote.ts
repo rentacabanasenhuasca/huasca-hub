@@ -12,6 +12,8 @@ export type QuoteProperty = OccupancyProperty & {
   weekday_price_mxn: number
   weekend_price_mxn: number
   extra_guest_fee_mxn: number
+  // Costo por mascota, una vez por estancia (0 = sin costo).
+  pet_fee_mxn?: number | null
   min_nights: number
 }
 
@@ -25,6 +27,8 @@ export type BookingQuote = {
   // Si alguna noche tiene "mínimo de personas a cobrar" mayor a los que
   // vienen, aquí va ese mínimo (para avisar al huésped); si no, null.
   minGuestsCharged: number | null
+  // Lo que se cobra por mascotas en total (ya va incluido en total).
+  petFee: number
 }
 
 export async function getBookingQuote(
@@ -38,7 +42,7 @@ export async function getBookingQuote(
   const fitsGuests = fitsProperty(property, guests)
 
   if (nights.length === 0) {
-    return { nights, total: 0, minNightsRequired: property.min_nights, minNightsOk: false, fitsGuests, isFree: false, minGuestsCharged: null }
+    return { nights, total: 0, minNightsRequired: property.min_nights, minNightsOk: false, fitsGuests, isFree: false, minGuestsCharged: null, petFee: 0 }
   }
 
   const lastNight = nights[nights.length - 1]
@@ -87,9 +91,13 @@ export async function getBookingQuote(
     }
   }
 
+  const petFee = property.pet_friendly && guests.pets > 0 ? Number(property.pet_fee_mxn ?? 0) * guests.pets : 0
+  total += petFee
+
   return {
     nights,
     total,
+    petFee,
     minNightsRequired,
     minNightsOk: nights.length >= minNightsRequired,
     fitsGuests,
