@@ -88,6 +88,8 @@ export default async function EditarCabanaPage({
           min_nights: Number(property.min_nights ?? 1),
           partner_price_weekday: property.partner_price_weekday ? Number(property.partner_price_weekday) : '',
           partner_price_weekend: property.partner_price_weekend ? Number(property.partner_price_weekend) : '',
+          base_guests: Number(property.base_occupancy ?? property.capacity ?? 2),
+          extra_guest_fee: Number(property.partner_extra_guest_fee ?? 0) || '',
           amenity_ids: (chosen ?? []).map((a) => a.amenity_id as string),
           photos: (photos ?? []).map((p) => p.url as string),
           bed_rows: (beds ?? []).map((b) => ({
