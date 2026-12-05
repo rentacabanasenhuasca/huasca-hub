@@ -13,7 +13,6 @@ import {
   escapeHtml,
   findPartnerByUserId,
   guestPrice,
-  maskClabe,
   notifyAdmin,
   partnerProperty,
   requirePartner,
@@ -87,11 +86,8 @@ export async function registerPartner(_prev: Result, formData: FormData): Promis
   const supabase = await createClient()
   await supabase.auth.signInWithPassword({ email, password })
 
-  await notifyAdmin(`Nuevo socio registrado: ${name}`, [
-    `<strong>${escapeHtml(name)}</strong> se registró como socio.`,
-    `Correo: ${escapeHtml(email)}<br />Teléfono: ${escapeHtml(phone)}`,
-    `Revísalo en <a href="${SITE_URL}/admin/socios">${SITE_URL}/admin/socios</a>.`,
-  ])
+  // Sin correo al registrarse: el único aviso al administrador llega cuando
+  // el socio termina de subir su cabaña (ver savePartnerProperty).
 
   redirect('/socios?bienvenido=1')
 }
@@ -126,13 +122,8 @@ export async function savePartnerBank(_prev: Result, formData: FormData): Promis
     .eq('id', partner.id)
   if (error) return { error: `No se pudieron guardar tus datos: ${error.message}` }
 
-  if (changed) {
-    await notifyAdmin(`Datos de pago por verificar: ${partner.name}`, [
-      `<strong>${escapeHtml(partner.name)}</strong> ${partner.bank_clabe ? 'cambió' : 'registró'} sus datos de pago.`,
-      `Titular: ${escapeHtml(holder)}<br />Banco: ${escapeHtml(check.bank ?? 'no identificado')}<br />CLABE: ${maskClabe(check.clabe)}`,
-      `Revisa el comprobante y márcalos como verificados en <a href="${SITE_URL}/admin/socios">${SITE_URL}/admin/socios</a>. Mientras no estén verificados, no se le pueden pagar reservas.`,
-    ])
-  }
+  // Sin paso de verificación ni correo: los datos quedan registrados y se
+  // ven en Admin → Socios cuando toque pagarle.
 
   revalidatePath('/socios')
   return { error: null }
@@ -204,9 +195,11 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
 
   let id = propertyId
   let isNew = false
+  let wasInReview = false
   if (id) {
     const existing = await partnerProperty(partner.id, id)
     if (!existing) return { error: 'Esa cabaña no existe.' }
+    wasInReview = existing.partner_state === 'review'
     if (existing.partner_state === 'removed') return { error: 'Esta cabaña fue quitada de la plataforma. Escríbenos para volver a activarla.' }
     // El precio al huésped respeta el margen que el anfitrión haya puesto a
     // esta cabaña (el socio no lo ve ni lo cambia).
@@ -287,9 +280,12 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
     await notifyAdmin(`Cabaña nueva por revisar: ${name}`, [
       `<strong>${escapeHtml(partner.name)}</strong> registró la cabaña <strong>${escapeHtml(name)}</strong>.`,
       `Precio del socio: $${weekday} entre semana / $${weekend} fin de semana.<br />El huésped verá: $${payload.weekday_price_mxn} / $${payload.weekend_price_mxn} (puedes cambiar tu margen en Admin → Socios).`,
-      `Revísala y publícala en <a href="${SITE_URL}/admin/socios">${SITE_URL}/admin/socios</a>.`,
+      `<a href="${SITE_URL}/cabanas/${id}?vista=previa">Ver el anuncio tal como lo verá el huésped</a> (vista previa, todavía no está publicado).`,
+      `Puedes cambiar fotos, textos o lo que necesites en <a href="${SITE_URL}/admin/propiedades/${id}">${SITE_URL}/admin/propiedades/${id}</a> y publicarla desde la misma vista previa o en <a href="${SITE_URL}/admin/socios">Admin → Socios</a>.`,
     ])
-  } else {
+  } else if (!wasInReview) {
+    // Si todavía está en revisión no avisamos cada cambio: la revisas cuando
+    // te llegó el correo de "Cabaña nueva por revisar" y ves lo más reciente.
     await notifyAdmin(`Un socio editó su cabaña: ${name}`, [
       `<strong>${escapeHtml(partner.name)}</strong> guardó cambios en <strong>${escapeHtml(name)}</strong>.`,
       `Precio del socio: $${weekday} / $${weekend} (huésped: $${payload.weekday_price_mxn} / $${payload.weekend_price_mxn}). Mínimo de noches: ${minNights}.`,
