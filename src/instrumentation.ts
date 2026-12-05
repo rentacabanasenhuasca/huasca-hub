@@ -39,6 +39,13 @@ export async function register() {
     processAbandonedCarts().catch((err) => console.warn('[carritos]', (err as Error).message))
   }, 5 * 60 * 1000)
 
+  // Regalos de cumpleaños: cada hora revisa quién cumple años hoy y le manda
+  // su felicitación con cupón (ver src/lib/birthday-gifts.ts).
+  const { processBirthdayGifts } = await import('@/lib/birthday-gifts')
+  const runBirthdays = () => processBirthdayGifts().catch((err) => console.warn('[cumpleaños]', (err as Error).message))
+  setTimeout(runBirthdays, 2 * 60 * 1000)
+  setInterval(runBirthdays, 60 * 60 * 1000)
+
   // Correos de reservas creadas directo en Supabase (emails_pending = true):
   // cada minuto manda los pendientes (ver src/lib/pending-booking-emails.ts).
   const { processPendingBookingEmails } = await import('@/lib/pending-booking-emails')
