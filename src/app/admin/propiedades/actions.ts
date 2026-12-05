@@ -73,6 +73,7 @@ function buildPropertyPayload(formData: FormData) {
     })(),
     base_occupancy: num(formData, 'base_occupancy') ?? num(formData, 'capacity') ?? 1,
     extra_guest_fee_mxn: num(formData, 'extra_guest_fee_mxn') ?? 0,
+    pet_fee_mxn: Math.max(0, num(formData, 'pet_fee_mxn') ?? 0),
 
     google_maps_link: String(formData.get('google_maps_link') || '').trim() || null,
     arrival_instructions: String(formData.get('arrival_instructions') || '').trim().slice(0, 3000) || null,
