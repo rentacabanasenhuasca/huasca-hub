@@ -2,7 +2,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { notFound, redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/service'
-import { getCabinData } from '@/lib/cabin-data'
+import { getCabinData, getCabinPreviewData } from '@/lib/cabin-data'
+import { createClient as createSessionClient } from '@/lib/supabase/server'
+import { ApproveButton } from '@/app/admin/socios/SociosControls'
 import { parseGuestsFromParams, fitsProperty, guestsSummary } from '@/lib/occupancy'
 import { getBookingQuote } from '@/lib/booking-quote'
 import GuestPicker from '@/components/GuestPicker'
@@ -108,6 +110,7 @@ export default async function CabanaPage({
     children?: string
     infants?: string
     pets?: string
+    vista?: string
   }>
 }) {
   const { id } = await params
@@ -116,7 +119,31 @@ export default async function CabanaPage({
   const supabase = createServiceClient()
 
   // Ficha, fotos, amenidades y camas: en caché 60 s (ver src/lib/cabin-data.ts).
-  const cabin = await getCabinData(id)
+  let cabin = await getCabinData(id)
+
+  // Vista previa (?vista=previa): solo el administrador puede ver una cabaña
+  // que todavía no está publicada, para revisar el anuncio antes de aprobarlo.
+  let preview: { partnerId: string | null; partnerState: string | null } | null = null
+  if (!cabin && sp.vista === 'previa') {
+    const session = await createSessionClient()
+    const {
+      data: { user },
+    } = await session.auth.getUser()
+    const { data: hostRow } = user
+      ? await session.from('hosts').select('id').eq('user_id', user.id).maybeSingle()
+      : { data: null }
+    if (hostRow) {
+      cabin = await getCabinPreviewData(id)
+      if (cabin) {
+        const { data: extra } = await supabase
+          .from('properties')
+          .select('partner_id, partner_state')
+          .eq('id', cabin.property.id)
+          .maybeSingle()
+        preview = { partnerId: (extra?.partner_id as string | null) ?? null, partnerState: (extra?.partner_state as string | null) ?? null }
+      }
+    }
+  }
   const property = cabin?.property ?? null
 
   if (!property) notFound()
@@ -124,7 +151,7 @@ export default async function CabanaPage({
   // URLs viejas compartidas con el UUID crudo siguen funcionando (arriba),
   // pero si alguien llega así lo mandamos a la URL bonita con el slug para
   // que eso sea lo que quede indexado y se comparta de aquí en adelante.
-  if (property.slug !== id) redirect(`/cabanas/${property.slug}`)
+  if (!preview && property.slug !== id) redirect(`/cabanas/${property.slug}`)
 
   const { photos, propertyAmenities, propertyBeds, host } = cabin!
 
@@ -266,6 +293,21 @@ export default async function CabanaPage({
           </nav>
         </div>
       </header>
+      {preview && (
+        <div className="border-b border-gold/40 bg-[#fff6df]">
+          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm md:px-10">
+            <p>
+              <strong>Vista previa.</strong> Así verá el huésped este anuncio. Todavía no está publicado y solo tú lo puedes ver.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href={`/admin/propiedades/${property.id}`} className="rounded-full border border-navy-deep/30 px-4 py-1.5 text-xs font-medium hover:bg-navy-deep/5">
+                Editar fotos y datos
+              </Link>
+              {preview.partnerId && preview.partnerState === 'review' && <ApproveButton propertyId={property.id as string} />}
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-[1240px] px-5 pt-8 pb-16 md:px-10 md:pt-10 md:pb-24">
         <TrackViewContent id={property.id} name={property.name} price={property.weekday_price_mxn} />
