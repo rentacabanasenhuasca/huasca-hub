@@ -4,7 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { todayInMexicoStr } from '@/lib/dates'
 import { mxn, type Partner } from '@/lib/partners'
 import { SITE_URL } from '@/lib/site'
-import { AccountStatusButton, ApproveButton, DeletePartnerButton, PartnerPricingRow, PayoutButton, VerifyBankButton } from './SociosControls'
+import { AccountStatusButton, ApproveButton, DeletePartnerButton, PartnerPricingRow, PayoutButton } from './SociosControls'
 
 export const dynamic = 'force-dynamic'
 
@@ -90,11 +90,13 @@ export default async function SociosAdminPage() {
                       {Number(p.partner_price_weekend).toLocaleString('es-MX')} → huésped ${Number(p.weekday_price_mxn).toLocaleString('es-MX')} / $
                       {Number(p.weekend_price_mxn).toLocaleString('es-MX')} · mín. {p.min_nights} noche(s)
                     </p>
-                    {!partner?.bank_verified_at && <p className="text-xs text-burnt-orange">Sus datos de pago aún no están verificados.</p>}
                   </div>
                   <div className="flex items-center gap-2">
+                    <Link href={`/cabanas/${p.id}?vista=previa`} className="text-xs text-navy-deep underline underline-offset-2">
+                      Ver anuncio
+                    </Link>
                     <Link href={`/admin/propiedades/${p.id}`} className="text-xs text-navy-deep underline underline-offset-2">
-                      Revisar / editar
+                      Editar
                     </Link>
                     <ApproveButton propertyId={p.id as string} />
                   </div>
@@ -174,7 +176,6 @@ export default async function SociosAdminPage() {
                           <>
                             {partner.bank_holder} · {partner.bank_name}
                             <span className="block font-mono">{partner.bank_clabe}</span>
-                            {!partner.bank_verified_at && <span className="text-burnt-orange">Sin verificar</span>}
                           </>
                         ) : (
                           <span className="text-burnt-orange">Sin datos de pago</span>
@@ -229,10 +230,9 @@ export default async function SociosAdminPage() {
                               Ver comprobante
                             </a>
                           )}
-                          <span className={p.bank_verified_at ? 'text-emerald-700' : 'text-burnt-orange'}>
-                            {p.bank_verified_at ? '✅ Verificada' : 'Sin verificar'}
-                          </span>
-                          <VerifyBankButton partnerId={p.id as string} verified={Boolean(p.bank_verified_at)} />
+                          {p.bank_updated_at && (
+                            <span className="text-stone">Actualizada {fmt(String(p.bank_updated_at).slice(0, 10))}</span>
+                          )}
                         </div>
                       </>
                     ) : (
