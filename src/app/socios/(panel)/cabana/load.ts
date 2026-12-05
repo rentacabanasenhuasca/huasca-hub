@@ -43,6 +43,7 @@ export const EMPTY_VALUES: PartnerPropertyValues = {
   partner_price_weekend: '',
   base_guests: 2,
   extra_guest_fee: '',
+  pet_fee: '',
   amenity_ids: [],
   photos: [],
   bed_rows: [],
