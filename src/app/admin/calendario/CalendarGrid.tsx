@@ -21,6 +21,7 @@ import {
   type Selection,
 } from './actions'
 import ManualBookingModal from './ManualBookingModal'
+import { birthdayLabel, occasionLabel } from '@/lib/occasions'
 
 type Property = {
   id: string
@@ -87,6 +88,8 @@ type BookingDetails = {
   guest_email: string | null
   guest_phone: string | null
   guest_notes: string | null
+  guest_birthday?: string | null
+  occasion?: string | null
   check_in: string
   check_out: string
   adults: number
@@ -383,6 +386,8 @@ function BookingInfo({ booking: b }: { booking: BookingDetails }) {
         )}
       </InfoRow>
 
+      {b.occasion && <InfoRow label="Ocasión especial">🎉 {occasionLabel(b.occasion)}</InfoRow>}
+      {b.guest_birthday && <InfoRow label="Cumpleaños">🎂 {birthdayLabel(b.guest_birthday)}</InfoRow>}
       {b.guest_notes && <InfoRow label="Notas del huésped">{b.guest_notes}</InfoRow>}
 
       <div className="rounded-lg bg-cream/60 p-3 space-y-1">
