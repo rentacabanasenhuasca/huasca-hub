@@ -2,6 +2,7 @@
 // sigue una liga de Google Maps. Solo para el anfitrión.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { coordsFromMapsLink } from '@/lib/huasca-places'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,5 +48,6 @@ export async function GET(req: NextRequest) {
       break
     }
   }
-  return NextResponse.json({ trace })
+  const result = await coordsFromMapsLink(req.nextUrl.searchParams.get('u'))
+  return NextResponse.json({ result, trace })
 }
