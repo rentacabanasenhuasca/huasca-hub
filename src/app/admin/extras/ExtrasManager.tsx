@@ -85,7 +85,15 @@ export default function ExtrasManager({
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-navy-deep truncate">
                         {addon.name} {!addon.active && <span className="text-stone">(oculto)</span>}
+                        {addon.review_state === 'en_revision' && (
+                          <span className="ml-1 rounded-full bg-gold/20 px-2 py-0.5 text-[11px] text-navy-deep">Por revisar</span>
+                        )}
                       </p>
+                      {addon.partner_id && (
+                        <p className="text-xs font-medium text-navy-deep">
+                          🤝 Socio: {addon.partner_name ?? '—'} · su precio ${Number(addon.partner_price_mxn ?? 0).toLocaleString('es-MX')}
+                        </p>
+                      )}
                       <p className="text-xs text-stone">
                         ${Number(addon.price_mxn).toLocaleString('es-MX')} MXN
                         {addon.unit === 'per_unit' ? ` · hasta ${addon.max_quantity}` : ' · único'}
