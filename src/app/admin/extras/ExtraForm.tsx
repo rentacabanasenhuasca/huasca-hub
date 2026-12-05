@@ -15,6 +15,11 @@ export type AddonRecord = {
   active: boolean
   sort_order: number
   property_ids: string[]
+  // Extras de socios (ver src/app/socios/extras-actions.ts).
+  partner_id?: string | null
+  partner_name?: string | null
+  partner_price_mxn?: number | null
+  review_state?: string | null
 }
 
 export type PropertyOption = { id: string; name: string }
