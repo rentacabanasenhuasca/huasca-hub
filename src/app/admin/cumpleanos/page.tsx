@@ -4,6 +4,8 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { todayInMexicoStr } from '@/lib/dates'
 import { birthdayLabel, nextBirthday, occasionLabel } from '@/lib/occasions'
 import { whatsappDigits } from '@/lib/sale-listings'
+import { BIRTHDAY_DISCOUNT_PCT, BIRTHDAY_VALID_DAYS } from '@/lib/birthday-gifts'
+import SampleButton from './SampleButton'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,6 +53,28 @@ export default async function CumpleanosPage() {
     .order('check_in', { ascending: false })
   const rows = (data ?? []) as unknown as Row[]
 
+  const { data: giftsData } = await service
+    .from('birthday_gifts')
+    .select('id, guest_name, guest_email, year, code, sent_at, error, created_at, discount_codes(times_used)')
+    .eq('host_id', host.id)
+    .order('created_at', { ascending: false })
+    .limit(100)
+  const gifts = (giftsData ?? []) as unknown as {
+    id: string
+    guest_name: string | null
+    guest_email: string
+    year: number
+    code: string | null
+    sent_at: string | null
+    error: string | null
+    created_at: string
+    discount_codes: { times_used: number } | { times_used: number }[] | null
+  }[]
+  const giftUsed = (g: (typeof gifts)[number]) => {
+    const d = Array.isArray(g.discount_codes) ? g.discount_codes[0] : g.discount_codes
+    return (d?.times_used ?? 0) > 0
+  }
+
   // Próximos cumpleaños: una vez por persona (por correo o, si no hay, por
   // nombre), con su reserva más reciente.
   const seen = new Set<string>()
@@ -91,6 +115,41 @@ export default async function CumpleanosPage() {
           felicitaciones.
         </p>
       </div>
+
+      <section className={card}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-medium text-navy-deep">Regalo de cumpleaños automático</h2>
+            <p className="mt-1 max-w-[46em] text-sm text-stone">
+              El día de su cumpleaños, a las 9 a.m., cada huésped que nos dio su fecha recibe un correo de felicitación con un código personal de{' '}
+              {BIRTHDAY_DISCOUNT_PCT}% de descuento. Sirve una sola vez, en tus cabañas (no en las de socios), para llegadas dentro de los{' '}
+              {BIRTHDAY_VALID_DAYS} días siguientes. Te llega un aviso cada vez que se manda.
+            </p>
+          </div>
+          <SampleButton />
+        </div>
+        {gifts.length > 0 && (
+          <ul className="mt-4 space-y-1.5 text-sm">
+            {gifts.map((g) => (
+              <li key={g.id} className="flex flex-wrap justify-between gap-2 border-t border-stone/10 pt-1.5">
+                <span className="text-navy-deep">
+                  {g.guest_name ?? g.guest_email} <span className="text-xs text-stone">{g.guest_email}</span>
+                </span>
+                <span className="text-xs">
+                  {g.sent_at ? (
+                    <>
+                      Enviado {fmt(g.sent_at.slice(0, 10))} · <span className="font-mono">{g.code}</span> ·{' '}
+                      {giftUsed(g) ? <span className="text-emerald-700">✅ Ya lo usó</span> : <span className="text-stone">sin usar</span>}
+                    </>
+                  ) : (
+                    <span className="text-burnt-orange">No se pudo enviar{g.error ? `: ${g.error}` : ''}</span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className={card}>
         <h2 className="mb-3 font-medium text-navy-deep">Reservas próximas con algo que celebrar ({upcoming.length})</h2>
