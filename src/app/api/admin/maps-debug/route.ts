@@ -38,6 +38,14 @@ export async function GET(req: NextRequest) {
         step.title = html.match(/<title>([^<]{0,120})/)?.[1] ?? null
         step.link = html.match(/https:\/\/www\.google\.[a-z.]+\/maps\/[^"'\s<>\\]+/)?.[0]?.slice(0, 300) ?? null
         step.head = html.slice(0, 400)
+        const pv = html.match(/href="(\/maps\/preview\/place\?[^"]+)"/)
+        if (pv) {
+          const purl = new URL(pv[1].replace(/&amp;/g, '&'), url)
+          purl.searchParams.set('gl', 'mx')
+          const pr = await fetch(purl.toString(), { headers, signal: AbortSignal.timeout(8000) })
+          const pt = await pr.text()
+          step.preview = { status: pr.status, length: pt.length, start: pt.slice(0, 300), hits: [...pt.matchAll(/(-?\d{1,3}\.\d{4,}),(-?\d{1,3}\.\d{4,})/g)].slice(0, 8).map((m) => m[0]) }
+        }
         trace.push(step)
         break
       }
