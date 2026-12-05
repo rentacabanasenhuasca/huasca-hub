@@ -9,10 +9,13 @@ import { guestsSummary } from '@/lib/occupancy'
 // ocultos, así que no necesita JS en el servidor para funcionar.
 export default function GuestPicker({
   defaultGuests,
+  petsAllowed = true,
 }: {
   defaultGuests: GuestCounts
+  // En la página de una cabaña que no acepta mascotas: no se pueden agregar.
+  petsAllowed?: boolean
 }) {
-  const [guests, setGuests] = useState<GuestCounts>(defaultGuests)
+  const [guests, setGuests] = useState<GuestCounts>(petsAllowed ? defaultGuests : { ...defaultGuests, pets: 0 })
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -71,14 +74,18 @@ export default function GuestPicker({
             onDecrease={() => update('infants', -1, 0)}
             onIncrease={() => update('infants', 1, 0)}
           />
-          <Counter
-            label="Mascotas"
-            hint=""
-            value={guests.pets}
-            min={0}
-            onDecrease={() => update('pets', -1, 0)}
-            onIncrease={() => update('pets', 1, 0)}
-          />
+          {petsAllowed ? (
+            <Counter
+              label="Mascotas"
+              hint=""
+              value={guests.pets}
+              min={0}
+              onDecrease={() => update('pets', -1, 0)}
+              onIncrease={() => update('pets', 1, 0)}
+            />
+          ) : (
+            <p className="rounded-lg bg-burnt-orange/10 px-3 py-2 text-sm font-medium text-burnt-orange">🚫 Esta cabaña no acepta mascotas</p>
+          )}
           <button
             type="button"
             onClick={() => setOpen(false)}
