@@ -35,6 +35,7 @@ type PublicProperty = {
   weekend_price_mxn: number
   base_occupancy: number
   extra_guest_fee_mxn: number
+  pet_fee_mxn?: number | null
   min_nights: number
   pet_friendly: boolean
   max_children: number | null
@@ -240,6 +241,8 @@ export default async function Home({
           total += Number(base) + Number(property.extra_guest_fee_mxn) * extraGuests
         }
       }
+      // Mascotas: una vez por estancia.
+      if (property.pet_friendly && guests.pets > 0) total += Number(property.pet_fee_mxn ?? 0) * guests.pets
 
       return {
         property,
