@@ -8,7 +8,7 @@ export default async function ExtrasPage() {
 
   const { data: addons } = await supabase
     .from('addons')
-    .select('id, name, description, price_mxn, unit, max_quantity, photo_url, active, sort_order')
+    .select('id, name, description, price_mxn, unit, max_quantity, photo_url, active, sort_order, partner_id, partner_price_mxn, review_state, partners(name)')
     .eq('host_id', host.id)
     .order('sort_order', { ascending: true })
 
@@ -32,8 +32,9 @@ export default async function ExtrasPage() {
     propertyIdsByAddon.set(row.addon_id, list)
   }
 
-  const addonsWithProperties = (addons ?? []).map((a) => ({
+  const addonsWithProperties = (addons ?? []).map(({ partners, ...a }) => ({
     ...a,
+    partner_name: ((Array.isArray(partners) ? partners[0] : partners) as { name: string } | null)?.name ?? null,
     property_ids: propertyIdsByAddon.get(a.id) ?? [],
   }))
 
@@ -44,7 +45,9 @@ export default async function ExtrasPage() {
         <p className="text-sm text-stone mt-1">
           Servicios y actividades opcionales que tus huéspedes pueden agregar al reservar (early
           check-in, jacuzzi, kits, tours…). Por defecto se ofrecen en todas tus cabañas, a menos
-          que elijas unidades específicas.
+          que elijas unidades específicas. Los extras de socios los suben ellos desde su panel con su precio; el
+          huésped paga ese precio + tu margen y al socio se le paga su precio menos su comisión. Llegan ocultos: revísalos
+          y dales &ldquo;Mostrar&rdquo; para publicarlos.
         </p>
       </div>
       <ExtrasManager addons={addonsWithProperties} properties={properties ?? []} />
