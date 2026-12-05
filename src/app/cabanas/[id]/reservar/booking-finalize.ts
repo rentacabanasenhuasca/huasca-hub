@@ -103,6 +103,7 @@ export async function finalizeBooking(
       children: guests.children,
       infants: guests.infants,
       pets: guests.pets > 0,
+      pets_count: guests.pets,
       source: 'direct',
       status: 'confirmed',
       total_price_mxn: totalCharged,
