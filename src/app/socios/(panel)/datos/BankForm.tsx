@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useMemo, useState } from 'react'
+import { startTransition, useActionState, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { uuid } from '@/lib/uuid'
 
@@ -61,8 +61,15 @@ export default function BankForm({
   }
 
   return (
-    <form action={formAction} onSubmit={() => setSubmitted(true)} className="rounded-2xl border border-stone/15 bg-white p-5 space-y-4">
-      {verified && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">✅ Tu cuenta ya está verificada. Si la cambias, la volveremos a revisar.</p>}
+    <form
+      // Se envía a mano para que, si algún dato está mal, no se borre lo escrito.
+      onSubmit={(e) => {
+        e.preventDefault()
+        setSubmitted(true)
+        const data = new FormData(e.currentTarget)
+        startTransition(() => formAction(data))
+      }}
+      className="rounded-2xl border border-stone/15 bg-white p-5 space-y-4">
       <div>
         <label className={label}>Nombre del titular (como aparece en el banco) *</label>
         <input name="bank_holder" defaultValue={initial.bank_holder} required className={input} />
@@ -105,7 +112,7 @@ export default function BankForm({
         {uploadError && <p className="text-xs text-burnt-orange">{uploadError}</p>}
       </div>
       {state.error && <p className="rounded-lg bg-burnt-orange/10 px-3 py-2 text-sm text-burnt-orange">{state.error}</p>}
-      {submitted && !pending && !state.error && <p className="text-sm text-navy-deep">Datos guardados ✅ Te avisamos cuando estén verificados.</p>}
+      {submitted && !pending && !state.error && <p className="text-sm text-navy-deep">Datos guardados ✅</p>}
       <button
         disabled={pending || uploading || valid === false}
         className="rounded-full bg-navy-deep px-6 py-2.5 text-sm font-medium text-cream disabled:opacity-50"
