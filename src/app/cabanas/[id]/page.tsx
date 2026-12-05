@@ -19,6 +19,8 @@ import { todayInMexicoStr } from '@/lib/dates'
 import { Suspense } from 'react'
 import CabinAvailabilityCalendar from '@/components/CabinAvailabilityCalendar'
 import { LANDINGS } from '@/lib/seo-landings'
+import HuascaMap from '@/components/HuascaMap'
+import { optimizedImage } from '@/lib/media'
 
 // Rasgo principal de la cabaña para el <title> y la descripción (lo que más
 // se busca: jacuzzi, techo de cristal, chimenea).
@@ -154,6 +156,22 @@ export default async function CabanaPage({
   if (!preview && property.slug !== id) redirect(`/cabanas/${property.slug}`)
 
   const { photos, propertyAmenities, propertyBeds, host } = cabin!
+
+  // En el mapa de la página solo aparece esta cabaña (más los lugares de la zona).
+  const mapCabins =
+    property.lat != null && property.lng != null
+      ? [
+          {
+            id: property.id as string,
+            name: property.name as string,
+            slug: property.slug as string,
+            lat: Number(property.lat),
+            lng: Number(property.lng),
+            cover: photos[0]?.url ? optimizedImage(photos[0].url, 256) : null,
+            price: property.weekday_price_mxn ? Number(property.weekday_price_mxn) : null,
+          },
+        ]
+      : []
 
   // Camas agrupadas por espacio: "Recámara 1: 1 cama king, 1 cama individual".
   // Si solo hay una recámara se muestra como "Recámara" a secas.
@@ -384,6 +402,19 @@ export default async function CabanaPage({
             </div>
             )}
 
+            {property.lat != null && property.lng != null && (
+              <div id="ubicacion" className="mt-14 scroll-mt-24">
+                <h2 className="font-poster mb-3 text-[clamp(30px,3.4vw,40px)] leading-none">Dónde está</h2>
+                <p className="mb-5 text-[15px] text-[#6f6d5c]">
+                  A unos minutos del centro de Huasca. Toca los puntos del mapa para ver qué hay cerca.{' '}
+                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${property.lat},${property.lng}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
+                    Cómo llegar en Google Maps
+                  </a>
+                </p>
+                <HuascaMap cabins={mapCabins} focusSlug={property.slug} height={380} />
+              </div>
+            )}
+
             <div className="mt-14 space-y-1.5 border-t border-[#ddd6c8] pt-8 text-[15px] text-[#6f6d5c]">
               <p>Estancia mínima: {property.min_nights} noche(s){property.max_nights ? ` · máxima ${property.max_nights}` : ''}</p>
               <p>
@@ -395,7 +426,7 @@ export default async function CabanaPage({
                     : 'moderada'}
               </p>
               {property.max_children != null && <p>Máximo {property.max_children} niños (desde 3 años, cuentan como huésped).</p>}
-              {property.google_maps_link && property.show_exact_location && (
+              {property.google_maps_link && (
                 <p>
                   <a href={property.google_maps_link} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
                     Ver ubicación en Google Maps
