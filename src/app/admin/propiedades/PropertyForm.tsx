@@ -506,8 +506,8 @@ export default function PropertyForm({
               placeholder="Ruta paso a paso con referencias claras, cómo es el camino, cómo reconocer la entrada y dónde estacionarse."
             />
           </label>
-          <NumberField label="Latitud" name="lat" defaultValue={property?.lat ?? ''} step={0.000001} />
-          <NumberField label="Longitud" name="lng" defaultValue={property?.lng ?? ''} step={0.000001} />
+          <NumberField label="Latitud (se llena sola con la liga de Maps)" name="lat" defaultValue={property?.lat ?? ''} step={0.000001} />
+          <NumberField label="Longitud (se llena sola con la liga de Maps)" name="lng" defaultValue={property?.lng ?? ''} step={0.000001} />
           <label className="flex items-center gap-2 text-sm text-navy-deep sm:col-span-2">
             <input
               type="checkbox"
