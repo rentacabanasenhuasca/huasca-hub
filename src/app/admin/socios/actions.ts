@@ -55,6 +55,21 @@ export async function setPartnerPricing(
     .eq('id', propertyId)
   if (error) return { error: `No se pudo guardar: ${error.message}` }
 
+  // Extras del socio en esta cabaña: mismo margen que sus noches.
+  const { data: links } = await service.from('addon_properties').select('addon_id').eq('property_id', propertyId)
+  const linkIds = (links ?? []).map((l) => l.addon_id)
+  if (linkIds.length > 0) {
+    const { data: partnerAddons } = await service
+      .from('addons')
+      .select('id, partner_price_mxn')
+      .eq('partner_id', p.partner_id)
+      .in('id', linkIds)
+    for (const a of partnerAddons ?? []) {
+      if (Number(a.partner_price_mxn ?? 0) > 0)
+        await service.from('addons').update({ price_mxn: guestPrice(Number(a.partner_price_mxn), markup) }).eq('id', a.id)
+    }
+  }
+
   const today = todayInMexicoStr()
   const end = new Date(`${today}T00:00:00Z`)
   end.setUTCDate(end.getUTCDate() + 400)
