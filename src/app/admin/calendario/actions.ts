@@ -128,7 +128,7 @@ export async function getBookingDetails(bookingId: string) {
   const { data: booking } = await supabase
     .from('bookings')
     .select(
-      'id, guest_name, guest_email, guest_phone, guest_notes, check_in, check_out, adults, children, infants, pets, status, source, total_price_mxn, payment_provider, stripe_payment_intent_id, mp_payment_id, discount_code, discount_code_id, discount_amount_mxn, created_at, property_id, properties(host_id, name)'
+      'id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, check_in, check_out, adults, children, infants, pets, status, source, total_price_mxn, payment_provider, stripe_payment_intent_id, mp_payment_id, discount_code, discount_code_id, discount_amount_mxn, created_at, property_id, properties(host_id, name)'
     )
     .eq('id', bookingId)
     .maybeSingle()
