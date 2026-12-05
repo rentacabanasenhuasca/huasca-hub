@@ -23,6 +23,7 @@ export type PropertyRecord = {
   admin_rating?: number | null
   base_occupancy: number
   extra_guest_fee_mxn: number
+  pet_fee_mxn?: number | null
   google_maps_link: string | null
   arrival_instructions?: string | null
   lat: number | null
@@ -531,6 +532,12 @@ export default function PropertyForm({
             />
             Pet friendly
           </label>
+          <NumberField
+            label="Costo por mascota, por estancia (MXN, 0 = sin costo)"
+            name="pet_fee_mxn"
+            defaultValue={property?.pet_fee_mxn ?? 0}
+            min={0}
+          />
           <label>
             <span className={labelClass}>Estado</span>
             <select name="status" defaultValue={property?.status ?? 'draft'} className={inputClass}>
