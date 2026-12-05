@@ -3,7 +3,7 @@
 // Formulario del socio para registrar o editar su cabaña: fotos,
 // descripción, servicios, ubicación, precio y mínimo de noches. Las fotos se
 // suben directo a Storage en la carpeta del socio (partners/<su id>/).
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { uuid } from '@/lib/uuid'
 import BedsEditor, { type BedValue } from '@/components/BedsEditor'
@@ -45,6 +45,8 @@ export default function PartnerPropertyForm({
   initial,
   feePct,
   submitLabel,
+  draftKey,
+  draftNotBefore = 0,
 }: {
   action: (prev: Result, formData: FormData) => Promise<Result>
   userId: string
@@ -52,6 +54,11 @@ export default function PartnerPropertyForm({
   initial: PartnerPropertyValues
   feePct: number
   submitLabel: string
+  // Solo en "Registrar mi cabaña": guarda lo escrito en el navegador para que
+  // no se pierda si cierra la página o se le acaba la batería.
+  draftKey?: string
+  // Borradores anteriores a esta fecha (ms) ya se usaron en otra cabaña.
+  draftNotBefore?: number
 }) {
   const [state, formAction, pending] = useActionState(action, { error: null })
   const [saved, setSaved] = useState(false)
@@ -65,6 +72,60 @@ export default function PartnerPropertyForm({
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [weekday, setWeekday] = useState<number | ''>(initial.partner_price_weekday)
   const [weekend, setWeekend] = useState<number | ''>(initial.partner_price_weekend)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  // Borrador: al abrir la página se vuelve a llenar con lo que había escrito.
+  useEffect(() => {
+    if (!draftKey || !formRef.current) return
+    let draft: Record<string, unknown> | null = null
+    try {
+      draft = JSON.parse(window.localStorage.getItem(draftKey) || 'null')
+    } catch {
+      draft = null
+    }
+    if (!draft || Number(draft._ts || 0) < draftNotBefore) return
+    const form = formRef.current
+    for (const [key, value] of Object.entries(draft)) {
+      if (key === '_ts' || key === 'photo_url' || key === 'partner_price_weekday' || key === 'partner_price_weekend') continue
+      const values = Array.isArray(value) ? value.map(String) : [String(value)]
+      form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${key}"]`).forEach((el) => {
+        if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = values.includes(el.value) || values.includes('on')
+        else if (!(el instanceof HTMLInputElement && el.type === 'hidden')) el.value = values[0] ?? ''
+      })
+    }
+    if (typeof draft.partner_price_weekday === 'string' && draft.partner_price_weekday) setWeekday(Number(draft.partner_price_weekday))
+    if (typeof draft.partner_price_weekend === 'string' && draft.partner_price_weekend) setWeekend(Number(draft.partner_price_weekend))
+    if (Array.isArray(draft.photo_url)) {
+      const saved = draft.photo_url.map(String).filter((u) => u.includes(`/partners/${userId}/`))
+      setPhotos((prev) => [...prev, ...saved.filter((u) => !prev.includes(u))])
+    }
+  }, [draftKey, draftNotBefore, userId])
+
+  function saveDraft() {
+    if (!draftKey || !formRef.current) return
+    const data = new FormData(formRef.current)
+    const out: Record<string, string | string[] | number> = { _ts: Date.now() }
+    for (const key of new Set(data.keys())) {
+      const all = data.getAll(key).map(String)
+      out[key] = key === 'amenity_ids' || key === 'photo_url' ? all : all[0]
+    }
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify(out))
+    } catch {
+      /* sin espacio: no pasa nada */
+    }
+  }
+
+  // Las fotos cambian por estado, no por un input: también se guardan.
+  useEffect(() => {
+    saveDraft()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photos, weekday, weekend])
+
+  // Si se guardó bien, el borrador ya no hace falta.
+  useEffect(() => {
+    if (saved && draftKey) window.localStorage.removeItem(draftKey)
+  }, [saved, draftKey])
 
   async function upload(files: FileList | null) {
     if (!files || files.length === 0) return
@@ -113,7 +174,20 @@ export default function PartnerPropertyForm({
   const net = (p: number | '') => (p ? Math.round(p * (1 - feePct / 100)) : 0)
 
   return (
-    <form action={formAction} onSubmit={() => setSaved(false)} className="space-y-6">
+    <form
+      ref={formRef}
+      // Se envía a mano (sin action=) para que, si falta algún dato, el
+      // formulario NO se vacíe: React borra los campos al usar action=.
+      onSubmit={(e) => {
+        e.preventDefault()
+        setSaved(false)
+        const data = new FormData(e.currentTarget)
+        startTransition(() => formAction(data))
+      }}
+      onInput={saveDraft}
+      onChange={saveDraft}
+      className="space-y-6"
+    >
       <section className="rounded-2xl border border-stone/15 bg-white p-5 space-y-4">
         <h2 className="font-medium text-navy-deep">Tu espacio</h2>
         <div>
