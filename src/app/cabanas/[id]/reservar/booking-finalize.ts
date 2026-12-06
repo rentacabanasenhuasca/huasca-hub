@@ -22,6 +22,8 @@ export type GuestInfo = {
   birthday?: string
   // Ocasión especial (ver src/lib/occasions.ts).
   occasion?: string
+  // Idioma en que reservó ('en' = sitio en inglés): así salen sus correos.
+  lang?: 'es' | 'en'
 }
 
 export type FinalizeBookingInput = {
@@ -111,6 +113,7 @@ export async function finalizeBooking(
       guest_notes: guestInfo.notes || null,
       guest_birthday: cleanBirthday(guestInfo.birthday),
       occasion: cleanOccasion(guestInfo.occasion),
+      lang: guestInfo.lang === 'en' ? 'en' : 'es',
       discount_code_id: discountCodeId,
       discount_code: discountCodeText,
       discount_amount_mxn: discountAmount,

@@ -7,6 +7,8 @@ import { parseGuestsFromParams, guestsSummary } from '@/lib/occupancy'
 import { getBookingQuote, type QuoteProperty } from '@/lib/booking-quote'
 import ReservarClient from './ReservarClient'
 import { addonsAvailableFor } from '@/lib/addons'
+import { getLang } from '@/lib/i18n-server'
+import { tr, withLang, pick } from '@/lib/i18n'
 
 export default async function ReservarPage({
   params,
@@ -26,6 +28,9 @@ export default async function ReservarPage({
   const { id } = await params
   const sp = await searchParams
   const { checkin, checkout } = sp
+  const lang = await getLang()
+  const t = (es: string, en: string) => tr(lang, es, en)
+  const L = (href: string) => withLang(lang, href)
   const supabase = createServiceClient()
 
   const { data: property } = await supabase
@@ -39,17 +44,17 @@ export default async function ReservarPage({
 
   if (!property) notFound()
   // Las cabañas "solo por WhatsApp" no se reservan en línea.
-  if (property.booking_mode === 'whatsapp') redirect(`/cabanas/${property.slug}`)
+  if (property.booking_mode === 'whatsapp') redirect(L(`/cabanas/${property.slug}`))
   if (property.slug !== id) {
     const qs = new URLSearchParams(
       Object.entries(sp).filter(([, v]) => v != null) as [string, string][]
     ).toString()
-    redirect(`/cabanas/${property.slug}/reservar${qs ? `?${qs}` : ''}`)
+    redirect(L(`/cabanas/${property.slug}/reservar${qs ? `?${qs}` : ''}`))
   }
 
   const { data: allAddons } = await supabase
     .from('addons')
-    .select('id, name, description, price_mxn, unit, max_quantity, min_quantity, photo_url, questions, notice')
+    .select('id, name, name_en, description, description_en, price_mxn, unit, max_quantity, min_quantity, photo_url, questions, notice, notice_en')
     .eq('host_id', property.host_id)
     .eq('active', true)
     .order('sort_order', { ascending: true })
@@ -71,12 +76,29 @@ export default async function ReservarPage({
 
   // Con menos de 2 días de anticipación no se ofrecen extras (no alcanzan
   // a prepararse) — ver addonsAvailableFor en /lib/addons.ts.
-  const addons = !checkin || !addonsAvailableFor(checkin)
-    ? []
-    : (allAddons ?? []).filter((a) => {
-        const allowed = restrictedTo.get(a.id)
-        return !allowed || allowed.has(property.id)
-      })
+  const addons = (
+    !checkin || !addonsAvailableFor(checkin)
+      ? []
+      : (allAddons ?? []).filter((a) => {
+          const allowed = restrictedTo.get(a.id)
+          return !allowed || allowed.has(property.id)
+        })
+  ).map(({ name_en, description_en, notice_en, ...a }) => ({
+    ...a,
+    // En inglés: textos traducidos (si los hay). Las respuestas a las
+    // preguntas se guardan igual (valor de la opción), solo cambia la etiqueta.
+    name: pick(lang, a.name, name_en),
+    description: pick(lang, a.description, description_en) || null,
+    notice: pick(lang, a.notice, notice_en) || null,
+    questions:
+      lang === 'en' && Array.isArray(a.questions)
+        ? (a.questions as Record<string, unknown>[]).map((q) => ({
+            ...q,
+            label: (q.label_en as string) || q.label,
+            placeholder: (q.placeholder_en as string) || q.placeholder,
+          }))
+        : a.questions,
+  }))
 
   const guests = parseGuestsFromParams(sp)
 
@@ -95,7 +117,7 @@ export default async function ReservarPage({
   const hasSearch = Boolean(checkin && checkout && checkout > checkin)
 
   const invalid = !hasSearch
-    ? 'Faltan las fechas de tu reserva.'
+    ? t('Faltan las fechas de tu reserva.', 'Your booking dates are missing.')
     : null
 
   const quote = hasSearch
@@ -105,21 +127,21 @@ export default async function ReservarPage({
   const problem =
     invalid ??
     (quote && !quote.isFree
-      ? 'Estas fechas ya no están disponibles.'
+      ? t('Estas fechas ya no están disponibles.', 'These dates are no longer available.')
       : quote && !quote.fitsGuests
-        ? 'El número de huéspedes no cabe en esta cabaña.'
+        ? t('El número de huéspedes no cabe en esta cabaña.', 'This cabin can’t fit that number of guests.')
         : quote && !quote.minNightsOk
-          ? `Estas fechas requieren mínimo ${quote.minNightsRequired} noches.`
+          ? t(`Estas fechas requieren mínimo ${quote.minNightsRequired} noches.`, `These dates require a minimum of ${quote.minNightsRequired} nights.`)
           : null)
 
   return (
     <div className="font-body min-h-full bg-cream">
       <div className="sticky top-4 z-30 px-4">
         <div className="max-w-2xl mx-auto flex items-center justify-between rounded-[28px] border border-stone/10 bg-white/90 backdrop-blur-md pl-5 pr-2.5 py-2 shadow-[0_1px_3px_rgba(16,27,40,0.08)]">
-          <Link href={`/cabanas/${property.slug}`} className="text-xs text-stone hover:text-navy-deep transition">
-            ← Volver a {property.name}
+          <Link href={L(`/cabanas/${property.slug}`)} className="text-xs text-stone hover:text-navy-deep transition">
+            ← {t('Volver a', 'Back to')} {property.name}
           </Link>
-          <Link href="/" aria-label="Huasca Retreats" className="shrink-0">
+          <Link href={L('/')} aria-label="Huasca Retreats" className="shrink-0">
             <Image
               src="/logo.png"
               alt="Huasca Retreats"
@@ -132,31 +154,34 @@ export default async function ReservarPage({
       </div>
 
       <main className="max-w-2xl mx-auto px-4 pt-8 pb-16 sm:pt-10">
-        <h1 className="font-display text-2xl sm:text-3xl text-navy-deep">Confirma y paga</h1>
+        <h1 className="font-display text-2xl sm:text-3xl text-navy-deep">{t('Confirma y paga', 'Confirm and pay')}</h1>
         <p className="text-sm text-stone mt-2">{property.name}</p>
 
         {problem ? (
           <div className="mt-8 rounded-3xl border border-burnt-orange/25 bg-white p-6 text-center">
             <p className="text-burnt-orange text-sm">{problem}</p>
             <Link
-              href={`/cabanas/${property.slug}`}
+              href={L(`/cabanas/${property.slug}`)}
               className="mt-4 inline-block rounded-full bg-navy px-5 py-2.5 text-sm font-medium text-cream hover:bg-navy-deep transition"
             >
-              Elegir otras fechas
+              {t('Elegir otras fechas', 'Choose other dates')}
             </Link>
           </div>
         ) : (
           <div className="mt-6 rounded-3xl border border-stone/10 bg-white p-5 sm:p-6 shadow-sm">
             <div className="flex justify-between text-sm text-stone pb-4 border-b border-stone/10">
               <span>
-                {checkin} → {checkout} · {quote!.nights.length} {quote!.nights.length === 1 ? 'noche' : 'noches'}
+                {checkin} → {checkout} · {quote!.nights.length} {quote!.nights.length === 1 ? t('noche', 'night') : t('noches', 'nights')}
               </span>
-              <span>{guestsSummary(guests)}</span>
+              <span>{guestsSummary(guests, lang)}</span>
             </div>
 
             {quote!.minGuestsCharged && (
               <p className="mb-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-navy-deep">
-                En estas fechas la tarifa mínima de esta cabaña es para {quote!.minGuestsCharged} personas, aunque vengan menos. El total ya lo incluye.
+                {t(
+                  `En estas fechas la tarifa mínima de esta cabaña es para ${quote!.minGuestsCharged} personas, aunque vengan menos. El total ya lo incluye.`,
+                  `On these dates this cabin’s minimum rate is for ${quote!.minGuestsCharged} guests, even if fewer come. The total already includes it.`
+                )}
               </p>
             )}
             <ReservarClient
@@ -188,8 +213,10 @@ export default async function ReservarPage({
         )}
 
         <p className="text-xs text-stone text-center mt-6">
-          Tu método de pago se guarda de forma segura para poder cobrar un depósito por daños después de tu
-          estancia, si aplica.
+          {t(
+            'Tu método de pago se guarda de forma segura para poder cobrar un depósito por daños después de tu estancia, si aplica.',
+            'Your payment method is stored securely so a damage deposit can be charged after your stay, if applicable.'
+          )}
         </p>
       </main>
     </div>
