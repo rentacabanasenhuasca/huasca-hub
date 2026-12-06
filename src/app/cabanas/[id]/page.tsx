@@ -21,16 +21,19 @@ import CabinAvailabilityCalendar from '@/components/CabinAvailabilityCalendar'
 import { LANDINGS } from '@/lib/seo-landings'
 import HuascaMap from '@/components/HuascaMap'
 import { optimizedImage } from '@/lib/media'
+import { getLang } from '@/lib/i18n-server'
+import { tr, withLang, langAlternates, pick, type Lang } from '@/lib/i18n'
+import { localizedLanding } from '@/lib/seo-landings-en'
 
 // Rasgo principal de la cabaña para el <title> y la descripción (lo que más
 // se busca: jacuzzi, techo de cristal, chimenea).
-function seoFeatures(name: string, description: string | null, amenities: string[]) {
+function seoFeatures(name: string, description: string | null, amenities: string[], lang: Lang = 'es') {
   const has = (l: string) => amenities.some((a) => a.toLowerCase() === l.toLowerCase())
   const out: string[] = []
-  if (has('Jacuzzi')) out.push('jacuzzi privado')
-  if (/glasshouse/i.test(name) || /techo de cristal/i.test(description ?? '')) out.push('techo de cristal')
-  if (has('Chimenea interior')) out.push('chimenea')
-  if (has('Fogata / fogatero')) out.push('fogata')
+  if (has('Jacuzzi')) out.push(tr(lang, 'jacuzzi privado', 'private hot tub'))
+  if (/glasshouse/i.test(name) || /techo de cristal/i.test(description ?? '')) out.push(tr(lang, 'techo de cristal', 'glass roof'))
+  if (has('Chimenea interior')) out.push(tr(lang, 'chimenea', 'fireplace'))
+  if (has('Fogata / fogatero')) out.push(tr(lang, 'fogata', 'firepit'))
   return out
 }
 
@@ -43,6 +46,18 @@ const ROOM_TYPE_LABELS: Record<string, string> = {
   recamara: 'Recámara',
   altillo_tapanco: 'Altillo / Tapanco', otro: 'Otro espacio',
 }
+const ROOM_TYPE_LABELS_EN: Record<string, string> = {
+  recamara: 'Bedroom',
+  altillo_tapanco: 'Loft', otro: 'Other space',
+}
+const BED_TYPE_LABELS_EN: Record<string, { singular: string; plural: string }> = {
+  individual: { singular: 'single bed', plural: 'single beds' },
+  matrimonial: { singular: 'double bed', plural: 'double beds' },
+  queen: { singular: 'queen bed', plural: 'queen beds' },
+  king: { singular: 'king bed', plural: 'king beds' },
+  litera: { singular: 'bunk bed', plural: 'bunk beds' },
+  cuna: { singular: 'crib', plural: 'cribs' }, sofa_cama: { singular: 'sofa bed', plural: 'sofa beds' },
+}
 
 const BED_TYPE_LABELS: Record<string, { singular: string; plural: string }> = {
   individual: { singular: 'individual', plural: 'individuales' },
@@ -53,7 +68,11 @@ const BED_TYPE_LABELS: Record<string, { singular: string; plural: string }> = {
   cuna: { singular: 'cuna', plural: 'cunas' }, sofa_cama: { singular: 'sofá cama', plural: 'sofás cama' },
 }
 
-function bedLabel(bedType: string, quantity: number) {
+function bedLabel(bedType: string, quantity: number, lang: Lang = 'es') {
+  if (lang === 'en') {
+    const en = BED_TYPE_LABELS_EN[bedType]
+    return `${quantity} ${quantity === 1 ? (en?.singular ?? bedType) : (en?.plural ?? bedType)}`
+  }
   const labels = BED_TYPE_LABELS[bedType]
   const size = quantity === 1 ? (labels?.singular ?? bedType) : (labels?.plural ?? bedType)
   return `${quantity} cama${quantity === 1 ? '' : 's'} ${size}`
@@ -65,6 +84,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
+  const lang = await getLang()
   const cabin = await getCabinData(id)
   if (!cabin) return {}
   const property = cabin.property
@@ -72,22 +92,30 @@ export async function generateMetadata({
   const amenityLabels = ((cabin.propertyAmenities ?? []) as unknown as { amenities: { label: string } | { label: string }[] | null }[])
     .map((r) => (Array.isArray(r.amenities) ? r.amenities[0]?.label : r.amenities?.label))
     .filter((l): l is string => Boolean(l))
-  const features = seoFeatures(property.name, property.description, amenityLabels)
+  const features = seoFeatures(property.name, property.description, amenityLabels, lang)
 
-  const title = features.length
-    ? `${property.name}: cabaña con ${features[0]} en Huasca de Ocampo`
-    : `${property.name}: cabaña en Huasca de Ocampo para ${property.capacity} personas`
-  const featureText = features.length ? `, con ${features.join(', ')}` : ''
-  const description = `${property.name}, cabaña en el bosque de Huasca de Ocampo, Hidalgo, para hasta ${property.capacity} huéspedes${featureText}${property.pet_friendly ? '. Pet friendly' : ''}. Desde $${Number(property.weekday_price_mxn).toLocaleString('es-MX')} MXN por noche. Reserva directo y sin comisiones.`
+  const title =
+    lang === 'en'
+      ? features.length
+        ? `${property.name}: cabin with ${features[0]} in Huasca de Ocampo, Mexico`
+        : `${property.name}: cabin in Huasca de Ocampo, Mexico for ${property.capacity} guests`
+      : features.length
+        ? `${property.name}: cabaña con ${features[0]} en Huasca de Ocampo`
+        : `${property.name}: cabaña en Huasca de Ocampo para ${property.capacity} personas`
+  const featureText = features.length ? `, ${tr(lang, 'con', 'with')} ${features.join(', ')}` : ''
+  const description =
+    lang === 'en'
+      ? `${property.name}, a forest cabin in Huasca de Ocampo, Hidalgo, Mexico, for up to ${property.capacity} guests${featureText}${property.pet_friendly ? '. Pet friendly' : ''}. From $${Number(property.weekday_price_mxn).toLocaleString('en-US')} MXN per night. Book direct with no fees.`
+      : `${property.name}, cabaña en el bosque de Huasca de Ocampo, Hidalgo, para hasta ${property.capacity} huéspedes${featureText}${property.pet_friendly ? '. Pet friendly' : ''}. Desde $${Number(property.weekday_price_mxn).toLocaleString('es-MX')} MXN por noche. Reserva directo y sin comisiones.`
 
   return {
     title,
     description,
-    alternates: { canonical: `/cabanas/${property.slug}` },
+    alternates: langAlternates(lang, `/cabanas/${property.slug}`),
     openGraph: {
       title,
       description,
-      url: `/cabanas/${property.slug}`,
+      url: withLang(lang, `/cabanas/${property.slug}`),
       images: cover?.url ? [{ url: cover.url }] : undefined,
     },
     twitter: {
@@ -118,6 +146,9 @@ export default async function CabanaPage({
   const { id } = await params
   const sp = await searchParams
   const { checkin, checkout } = sp
+  const lang = await getLang()
+  const t = (es: string, en: string) => tr(lang, es, en)
+  const L = (href: string) => withLang(lang, href)
   const supabase = createServiceClient()
 
   // Ficha, fotos, amenidades y camas: en caché 60 s (ver src/lib/cabin-data.ts).
@@ -153,7 +184,7 @@ export default async function CabanaPage({
   // URLs viejas compartidas con el UUID crudo siguen funcionando (arriba),
   // pero si alguien llega así lo mandamos a la URL bonita con el slug para
   // que eso sea lo que quede indexado y se comparta de aquí en adelante.
-  if (!preview && property.slug !== id) redirect(`/cabanas/${property.slug}`)
+  if (!preview && property.slug !== id) redirect(L(`/cabanas/${property.slug}`))
 
   const { photos, propertyAmenities, propertyBeds, host } = cabin!
 
@@ -181,10 +212,10 @@ export default async function CabanaPage({
   for (const b of bedRows) {
     const key =
       b.room_type === 'recamara' && b.room_number && roomNumbers.size > 1
-        ? `Recámara ${b.room_number}`
-        : (ROOM_TYPE_LABELS[b.room_type] ?? b.room_type)
+        ? `${t('Recámara', 'Bedroom')} ${b.room_number}`
+        : ((lang === 'en' ? ROOM_TYPE_LABELS_EN : ROOM_TYPE_LABELS)[b.room_type] ?? b.room_type)
     const list = bedsByRoom.get(key) ?? []
-    list.push(bedLabel(b.bed_type, b.quantity))
+    list.push(bedLabel(b.bed_type, b.quantity, lang))
     bedsByRoom.set(key, list)
   }
 
@@ -240,28 +271,37 @@ export default async function CabanaPage({
   const amenityGroups = new Map<string, string[]>()
   for (const pa of (propertyAmenities ?? []) as unknown as {
     description: string | null
-    amenities: { label: string; category: string } | null
+    description_en?: string | null
+    amenities: { label: string; label_en?: string | null; category: string } | null
   }[]) {
     if (!pa.amenities) continue
     const list = amenityGroups.get(pa.amenities.category) ?? []
-    list.push(pa.description ? `${pa.amenities.label} (${pa.description})` : pa.amenities.label)
+    const amenityLabel = pick(lang, pa.amenities.label, pa.amenities.label_en)
+    const amenityNote = pick(lang, pa.description, pa.description_en)
+    list.push(amenityNote ? `${amenityLabel} (${amenityNote})` : amenityLabel)
     amenityGroups.set(pa.amenities.category, list)
   }
 
-  const waText = whatsappOnly
-    ? `Hola, quiero saber si ${property.name} está disponible${
-        hasSearch ? ` del ${checkin} al ${checkout} para ${guestsSummary(guests)}` : ''
-      }.`
-    : `Hola, me interesa reservar ${property.name}${
-        hasSearch ? ` del ${checkin} al ${checkout} para ${guestsSummary(guests)}` : ''
-      }.`
+  const waText =
+    lang === 'en'
+      ? whatsappOnly
+        ? `Hi, I’d like to know if ${property.name} is available${hasSearch ? ` from ${checkin} to ${checkout} for ${guestsSummary(guests, 'en')}` : ''}.`
+        : `Hi, I’m interested in booking ${property.name}${hasSearch ? ` from ${checkin} to ${checkout} for ${guestsSummary(guests, 'en')}` : ''}.`
+      : whatsappOnly
+        ? `Hola, quiero saber si ${property.name} está disponible${
+            hasSearch ? ` del ${checkin} al ${checkout} para ${guestsSummary(guests)}` : ''
+          }.`
+        : `Hola, me interesa reservar ${property.name}${
+            hasSearch ? ` del ${checkin} al ${checkout} para ${guestsSummary(guests)}` : ''
+          }.`
+  const description = pick(lang, property.description, (property as { description_en?: string | null }).description_en)
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',
     name: property.name,
-    description: property.description || undefined,
-    url: `${SITE_URL}/cabanas/${property.slug}`,
+    description: description || undefined,
+    url: `${SITE_URL}${L(`/cabanas/${property.slug}`)}`,
     image: (photos ?? []).map((p) => p.url),
     address: {
       '@type': 'PostalAddress',
@@ -293,22 +333,22 @@ export default async function CabanaPage({
             '@context': 'https://schema.org',
             '@type': 'BreadcrumbList',
             itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Cabañas en Huasca de Ocampo', item: SITE_URL },
-              { '@type': 'ListItem', position: 2, name: property.name, item: `${SITE_URL}/cabanas/${property.slug}` },
+              { '@type': 'ListItem', position: 1, name: t('Cabañas en Huasca de Ocampo', 'Cabins in Huasca de Ocampo'), item: `${SITE_URL}${L('/')}` },
+              { '@type': 'ListItem', position: 2, name: property.name, item: `${SITE_URL}${L(`/cabanas/${property.slug}`)}` },
             ],
           }),
         }}
       />
       <header className="sticky top-0 z-30 border-b border-stone/15 bg-[#f8f6f1]/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-5 py-2 md:px-10">
-          <Link href="/" className="flex items-center gap-3" aria-label="Huasca Retreats">
+          <Link href={L('/')} className="flex items-center gap-3" aria-label="Huasca Retreats">
             <Image src="/logo.png" alt="Huasca Retreats" width={800} height={750} className="h-12 w-auto md:h-14" />
             <span className="font-poster hidden text-lg sm:block">Huasca Retreats</span>
           </Link>
-          <nav aria-label="Principal" className="flex items-center gap-5 text-[15px] font-medium">
-            <Link href="/#resultados" className="hidden hover:underline underline-offset-8 sm:inline">Todas las cabañas</Link>
+          <nav aria-label={t('Principal', 'Main')} className="flex items-center gap-5 text-[15px] font-medium">
+            <Link href={L('/#resultados')} className="hidden hover:underline underline-offset-8 sm:inline">{t('Todas las cabañas', 'All cabins')}</Link>
             <a href="#reservar" className="rounded-md border-[1.5px] border-navy-deep px-4 py-2 font-semibold transition hover:bg-navy-deep hover:text-cream">
-              Reservar
+              {t('Reservar', 'Book')}
             </a>
           </nav>
         </div>
@@ -333,7 +373,7 @@ export default async function CabanaPage({
         <TrackViewContent id={property.id} name={property.name} price={property.weekday_price_mxn} />
         <PhotoGallery
           photos={photos ?? []}
-          alt={`${property.name}, cabaña en Huasca de Ocampo`}
+          alt={t(`${property.name}, cabaña en Huasca de Ocampo`, `${property.name}, cabin in Huasca de Ocampo`)}
           forSale={Boolean(property.for_sale)}
         />
 
@@ -343,20 +383,25 @@ export default async function CabanaPage({
             {property.admin_rating ? (
               <p className="mt-3 text-[15px] font-semibold">
                 <span className="text-gold">★</span> {Number(property.admin_rating).toFixed(1)}{' '}
-                <span className="font-normal text-[#6f6d5c]">calificación Huasca Retreats</span>
+                <span className="font-normal text-[#6f6d5c]">{t('calificación Huasca Retreats', 'Huasca Retreats rating')}</span>
               </p>
             ) : null}
             <p className="mt-4 text-lg text-[#6f6d5c]">
-              Hasta {property.capacity} huéspedes, {property.bedrooms} recámaras, {property.beds} camas y{' '}
-              {property.bathrooms} baños.
+              {t(
+                `Hasta ${property.capacity} huéspedes, ${property.bedrooms} recámaras, ${property.beds} camas y ${property.bathrooms} baños.`,
+                `Up to ${property.capacity} guests, ${property.bedrooms} ${Number(property.bedrooms) === 1 ? 'bedroom' : 'bedrooms'}, ${property.beds} ${Number(property.beds) === 1 ? 'bed' : 'beds'} and ${Number(property.bathrooms)} ${Number(property.bathrooms) === 1 ? 'bathroom' : 'bathrooms'}.`
+              )}
             </p>
             {property.pet_friendly ? (
               <p className="mt-3 inline-block rounded-full bg-[#e6efe3] px-3 py-1 text-[15px] font-semibold text-[#2f5a2a]">
-                🐾 Acepta mascotas{Number(property.pet_fee_mxn ?? 0) > 0 ? ` · $${Number(property.pet_fee_mxn).toLocaleString('es-MX')} por mascota por estancia` : ' · sin costo'}
+                {t('🐾 Acepta mascotas', '🐾 Pets welcome')}
+                {Number(property.pet_fee_mxn ?? 0) > 0
+                  ? t(` · $${Number(property.pet_fee_mxn).toLocaleString('es-MX')} por mascota por estancia`, ` · $${Number(property.pet_fee_mxn).toLocaleString('en-US')} MXN per pet per stay`)
+                  : t(' · sin costo', ' · no fee')}
               </p>
             ) : (
               <p className="mt-3 inline-block rounded-full border border-burnt-orange/40 bg-burnt-orange/10 px-3 py-1 text-[15px] font-semibold text-burnt-orange">
-                🚫 No se aceptan mascotas
+                {t('🚫 No se aceptan mascotas', '🚫 No pets allowed')}
               </p>
             )}
 
@@ -370,15 +415,15 @@ export default async function CabanaPage({
               </div>
             )}
 
-            {property.description && (
+            {description && (
               <p className="mt-8 max-w-[38em] whitespace-pre-line text-lg leading-[1.75] text-[#4f4d40]">
-                {property.description}
+                {description}
               </p>
             )}
 
             {amenityGroups.size > 0 && (
               <div className="mt-14">
-                <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">Qué hay aquí</h2>
+                <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Qué hay aquí', 'What this place offers')}</h2>
                 <ul className="grid gap-x-10 sm:grid-cols-2">
                   {[...amenityGroups.values()].flat().map((label, i) => (
                     <li key={i} className="border-b border-[#ddd6c8] py-3 text-[15px]">
@@ -386,7 +431,7 @@ export default async function CabanaPage({
                     </li>
                   ))}
                   <li className={`border-b border-[#ddd6c8] py-3 text-[15px] font-semibold ${property.pet_friendly ? 'text-[#2f5a2a]' : 'text-burnt-orange'}`}>
-                    {property.pet_friendly ? '🐾 Se aceptan mascotas' : '🚫 No se aceptan mascotas'}
+                    {property.pet_friendly ? t('🐾 Se aceptan mascotas', '🐾 Pets welcome') : t('🚫 No se aceptan mascotas', '🚫 No pets allowed')}
                   </li>
                 </ul>
               </div>
@@ -396,10 +441,10 @@ export default async function CabanaPage({
                 incluidas las que se reservan por WhatsApp. */}
             {!hideCalendar && (
             <div id="disponibilidad" className="mt-14 scroll-mt-24">
-              <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">Fechas libres</h2>
+              <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Fechas libres', 'Open dates')}</h2>
               {whatsappOnly && (
                 <p className="-mt-2 mb-4 text-[15px] text-[#6f6d5c]">
-                  Elige tus fechas libres en el calendario y te confirmamos por WhatsApp.
+                  {t('Elige tus fechas libres en el calendario y te confirmamos por WhatsApp.', 'Pick open dates on the calendar and we’ll confirm on WhatsApp.')}
                 </p>
               )}
               <div className="rounded-lg border border-[#e6e0d3] bg-white p-4 sm:p-6">
@@ -418,11 +463,11 @@ export default async function CabanaPage({
 
             {property.lat != null && property.lng != null && (
               <div id="ubicacion" className="mt-14 scroll-mt-24">
-                <h2 className="font-poster mb-3 text-[clamp(30px,3.4vw,40px)] leading-none">Dónde está</h2>
+                <h2 className="font-poster mb-3 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Dónde está', 'Where it is')}</h2>
                 <p className="mb-5 text-[15px] text-[#6f6d5c]">
-                  A unos minutos del centro de Huasca. Toca los puntos del mapa para ver qué hay cerca.{' '}
+                  {t('A unos minutos del centro de Huasca. Toca los puntos del mapa para ver qué hay cerca.', 'A few minutes from downtown Huasca. Tap the map points to see what’s nearby.')}{' '}
                   <a href={`https://www.google.com/maps/dir/?api=1&destination=${property.lat},${property.lng}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
-                    Cómo llegar en Google Maps
+                    {t('Cómo llegar en Google Maps', 'Directions in Google Maps')}
                   </a>
                 </p>
                 <HuascaMap cabins={mapCabins} focusSlug={property.slug} height={380} />
@@ -430,20 +475,28 @@ export default async function CabanaPage({
             )}
 
             <div className="mt-14 space-y-1.5 border-t border-[#ddd6c8] pt-8 text-[15px] text-[#6f6d5c]">
-              <p>Estancia mínima: {property.min_nights} noche(s){property.max_nights ? ` · máxima ${property.max_nights}` : ''}</p>
               <p>
-                Política de cancelación:{' '}
+                {t(
+                  `Estancia mínima: ${property.min_nights} noche(s)${property.max_nights ? ` · máxima ${property.max_nights}` : ''}`,
+                  `Minimum stay: ${property.min_nights} ${property.min_nights === 1 ? 'night' : 'nights'}${property.max_nights ? ` · maximum ${property.max_nights}` : ''}`
+                )}
+              </p>
+              <p>
+                {t('Política de cancelación:', 'Cancellation policy:')}{' '}
                 {property.cancellation_policy === 'flexible'
                   ? 'flexible'
                   : property.cancellation_policy === 'estricta'
-                    ? 'estricta'
-                    : 'moderada'}
+                    ? t('estricta', 'strict')
+                    : t('moderada', 'moderate')}{' '}
+                <Link href={L('/politicas')} className="underline underline-offset-2">{t('Ver políticas', 'See policies')}</Link>
               </p>
-              {property.max_children != null && <p>Máximo {property.max_children} niños (desde 3 años, cuentan como huésped).</p>}
+              {property.max_children != null && (
+                <p>{t(`Máximo ${property.max_children} niños (desde 3 años, cuentan como huésped).`, `Maximum ${property.max_children} children (ages 3+, they count as guests).`)}</p>
+              )}
               {property.google_maps_link && (
                 <p>
                   <a href={property.google_maps_link} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
-                    Ver ubicación en Google Maps
+                    {t('Ver ubicación en Google Maps', 'See location in Google Maps')}
                   </a>
                 </p>
               )}
@@ -454,11 +507,11 @@ export default async function CabanaPage({
             {whatsappOnly && (
               <div className="mb-4">
                 <p className="text-navy-deep">
-                  <span className="text-sm text-stone">Desde </span>
+                  <span className="text-sm text-stone">{t('Desde ', 'From ')}</span>
                   <span className="text-xl font-semibold">${Math.round(Number(property.weekday_price_mxn)).toLocaleString('es-MX')}</span>
-                  <span className="text-sm text-stone"> MXN por noche</span>
+                  <span className="text-sm text-stone">{t(' MXN por noche', ' MXN per night')}</span>
                 </p>
-                <p className="text-xs text-stone mt-1">Esta cabaña se reserva directo por WhatsApp: pon tus fechas y pregúntanos por disponibilidad.</p>
+                <p className="text-xs text-stone mt-1">{t('Esta cabaña se reserva directo por WhatsApp: pon tus fechas y pregúntanos por disponibilidad.', 'This cabin is booked directly via WhatsApp: add your dates and ask us about availability.')}</p>
               </div>
             )}
             <form method="get" className="space-y-3">
@@ -468,7 +521,7 @@ export default async function CabanaPage({
                 blockedDates={hideCalendar ? [] : (availabilityBlocked ?? []).map((b) => b.date)}
               />
               <label className="block">
-                <span className="block text-xs font-medium text-stone mb-1">Huéspedes</span>
+                <span className="block text-xs font-medium text-stone mb-1">{t('Huéspedes', 'Guests')}</span>
                 <GuestPicker defaultGuests={guests} petsAllowed={property.pet_friendly} />
               </label>
               {/* Si ya hay una búsqueda con resultado, el total y el botón de
@@ -484,7 +537,7 @@ export default async function CabanaPage({
                     : 'w-full rounded-md bg-gold px-4 py-3 text-base font-semibold text-navy-deep hover:bg-gold-light transition'
                 }
               >
-                {hasSearch ? 'Actualizar fechas' : whatsappOnly ? 'Agregar fechas al mensaje' : 'Ver precio'}
+                {hasSearch ? t('Actualizar fechas', 'Update dates') : whatsappOnly ? t('Agregar fechas al mensaje', 'Add dates to the message') : t('Ver precio', 'See price')}
               </button>
             </form>
 
@@ -492,25 +545,25 @@ export default async function CabanaPage({
               <div className="mt-5 pt-5 border-t border-stone/10 text-sm">
                 {!isFree ? (
                   <p className="text-burnt-orange">
-                    Esta cabaña ya no está disponible para esas fechas.
+                    {t('Esta cabaña ya no está disponible para esas fechas.', 'This cabin is no longer available on those dates.')}
                   </p>
                 ) : guests.pets > 0 && !property.pet_friendly ? (
                   <p className="font-semibold text-burnt-orange">
-                    🚫 Esta cabaña no acepta mascotas. Quita la mascota o busca una cabaña pet friendly.
+                    {t('🚫 Esta cabaña no acepta mascotas. Quita la mascota o busca una cabaña pet friendly.', '🚫 This cabin does not allow pets. Remove the pet or look for a pet-friendly cabin.')}
                   </p>
                 ) : !fitsGuests ? (
                   <p className="text-burnt-orange">
-                    Esta cabaña admite hasta {property.capacity} huéspedes.
+                    {t(`Esta cabaña admite hasta ${property.capacity} huéspedes.`, `This cabin sleeps up to ${property.capacity} guests.`)}
                   </p>
                 ) : !minNightsOk ? (
                   <p className="text-burnt-orange">
-                    Estas fechas requieren mínimo {minNightsRequired} noches.
+                    {t(`Estas fechas requieren mínimo ${minNightsRequired} noches.`, `These dates require a minimum of ${minNightsRequired} nights.`)}
                   </p>
                 ) : (
                   <>
                     <div className="flex justify-between text-stone">
                       <span>
-                        {nights.length} {nights.length === 1 ? 'noche' : 'noches'} · {guestsSummary(guests)}
+                        {nights.length} {nights.length === 1 ? t('noche', 'night') : t('noches', 'nights')} · {guestsSummary(guests, lang)}
                       </span>
                     </div>
                     <div className="flex justify-between text-navy-deep font-semibold text-lg mt-1.5">
@@ -519,19 +572,19 @@ export default async function CabanaPage({
                     </div>
                     {minGuestsCharged && (
                       <p className="mt-1 text-xs text-stone">
-                        En estas fechas la tarifa mínima es para {minGuestsCharged} personas; el total ya lo incluye.
+                        {t(`En estas fechas la tarifa mínima es para ${minGuestsCharged} personas; el total ya lo incluye.`, `On these dates the minimum rate is for ${minGuestsCharged} guests; the total already includes it.`)}
                       </p>
                     )}
                     {petFee > 0 && (
-                      <p className="mt-1 text-xs text-stone">Incluye ${Math.round(petFee).toLocaleString('es-MX')} por mascota{guests.pets === 1 ? '' : 's'}.</p>
+                      <p className="mt-1 text-xs text-stone">{t(`Incluye $${Math.round(petFee).toLocaleString('es-MX')} por mascota${guests.pets === 1 ? '' : 's'}.`, `Includes $${Math.round(petFee).toLocaleString('en-US')} MXN for ${guests.pets === 1 ? 'your pet' : 'your pets'}.`)}</p>
                     )}
                     <TrackedBookLink
-                      href={`/cabanas/${property.slug}/reservar?checkin=${checkin}&checkout=${checkout}&adults=${guests.adults}&children=${guests.children}&infants=${guests.infants}&pets=${guests.pets}`}
+                      href={L(`/cabanas/${property.slug}/reservar?checkin=${checkin}&checkout=${checkout}&adults=${guests.adults}&children=${guests.children}&infants=${guests.infants}&pets=${guests.pets}`)}
                       className="mt-4 block w-full rounded-md bg-gold px-4 py-3 text-center text-base font-semibold text-navy-deep transition hover:bg-gold-light"
                       propertyId={property.id}
                       value={total ?? 0}
                     >
-                      Reservar y pagar
+                      {t('Reservar y pagar', 'Book and pay')}
                     </TrackedBookLink>
                   </>
                 )}
@@ -549,19 +602,19 @@ export default async function CabanaPage({
                       : 'block text-center w-full rounded-md bg-navy-deep px-4 py-3 text-sm font-semibold text-cream hover:bg-navy transition'
                   }
                 >
-                  {whatsappOnly ? 'Consultar disponibilidad por WhatsApp' : 'Preguntar / reservar por WhatsApp'}
+                  {whatsappOnly ? t('Consultar disponibilidad por WhatsApp', 'Ask about availability on WhatsApp') : t('Preguntar / reservar por WhatsApp', 'Ask / book via WhatsApp')}
                 </a>
               ) : host?.email ? (
                 <a
-                  href={`mailto:${host.email}?subject=${encodeURIComponent('Reserva ' + property.name)}&body=${encodeURIComponent(waText)}`}
+                  href={`mailto:${host.email}?subject=${encodeURIComponent(t('Reserva ', 'Booking ') + property.name)}&body=${encodeURIComponent(waText)}`}
                   className="block w-full rounded-md bg-navy-deep px-4 py-3 text-center text-sm font-semibold text-cream transition hover:bg-navy"
                 >
-                  Preguntar / reservar por correo
+                  {t('Preguntar / reservar por correo', 'Ask / book by email')}
                 </a>
               ) : null}
               {!whatsappOnly && (
                 <p className="text-xs text-stone text-center mt-2.5">
-                  Paga en línea de forma segura con tarjeta, o escríbenos si tienes dudas.
+                  {t('Paga en línea de forma segura con tarjeta, o escríbenos si tienes dudas.', 'Pay securely online by card, or message us if you have questions.')}
                 </p>
               )}
             </div>
@@ -569,12 +622,12 @@ export default async function CabanaPage({
         </div>
 
         <section className="mt-20">
-          <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">Más cabañas en Huasca</h2>
+          <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Más cabañas en Huasca', 'More cabins in Huasca')}</h2>
           <div className="flex flex-wrap gap-2">
-            {LANDINGS.map((l) => (
+            {LANDINGS.map((l) => localizedLanding(lang, l)).map((l) => (
               <Link
                 key={l.slug}
-                href={`/${l.slug}`}
+                href={L(`/${l.slug}`)}
                 className="rounded-full border border-[#d6cdbb] px-4 py-2 text-sm font-medium transition hover:border-navy-deep"
               >
                 {l.label}
