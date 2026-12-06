@@ -1,13 +1,23 @@
 import { LegalPageShell, Section, SubHeading, List, Callout } from '@/components/legal/LegalPageLayout'
+import { getLang } from '@/lib/i18n-server'
+import { langAlternates } from '@/lib/i18n'
+import ReglamentoEn from './ReglamentoEn'
 
-export const metadata = {
-  title: 'Reglamento de estancia en nuestras cabañas',
-  description: 'Reglamento de estancia: horarios, mascotas, comportamiento y más.',
-  // Sin esto hereda canonical "/" del layout y Google la trata como copia de la portada.
-  alternates: { canonical: '/reglamento' },
+export async function generateMetadata() {
+  const lang = await getLang()
+  return {
+    title: lang === 'en' ? 'House rules for our cabins' : 'Reglamento de estancia en nuestras cabañas',
+    description:
+      lang === 'en'
+        ? 'House rules: check-in times, pets, behavior and more.'
+        : 'Reglamento de estancia: horarios, mascotas, comportamiento y más.',
+    // Sin esto hereda canonical "/" del layout y Google la trata como copia de la portada.
+    alternates: langAlternates(lang, '/reglamento'),
+  }
 }
 
-export default function ReglamentoPage() {
+export default async function ReglamentoPage() {
+  if ((await getLang()) === 'en') return <ReglamentoEn />
   return (
     <LegalPageShell title="Reglamento" subtitle="Huasca Retreats — condiciones de estancia en nuestras propiedades.">
       <Section title="1. Llegada, horarios y acceso">
