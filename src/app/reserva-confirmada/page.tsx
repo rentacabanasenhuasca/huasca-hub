@@ -17,6 +17,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { createServiceClient } from '@/lib/supabase/service'
 import TrackPurchase from '@/components/TrackPurchase'
+import { getLang } from '@/lib/i18n-server'
+import { tr, withLang } from '@/lib/i18n'
 
 export default async function ReservaConfirmadaPage({
   searchParams,
@@ -24,6 +26,8 @@ export default async function ReservaConfirmadaPage({
   searchParams: Promise<{ bookingId?: string }>
 }) {
   const { bookingId } = await searchParams
+  const lang = await getLang()
+  const t = (es: string, en: string) => tr(lang, es, en)
   const supabase = createServiceClient()
 
   const booking = bookingId
@@ -49,7 +53,7 @@ export default async function ReservaConfirmadaPage({
       )}
       <div className="px-4 pt-4">
         <div className="max-w-md mx-auto flex justify-center">
-          <Link href="/" aria-label="Huasca Retreats">
+          <Link href={withLang(lang, '/')} aria-label="Huasca Retreats">
             <Image
               src="/logo.png"
               alt="Huasca Retreats"
@@ -68,32 +72,32 @@ export default async function ReservaConfirmadaPage({
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <p className="font-display text-2xl text-navy-deep">¡Reserva confirmada!</p>
+          <p className="font-display text-2xl text-navy-deep">{t('¡Reserva confirmada!', 'Booking confirmed!')}</p>
 
           {booking ? (
             <p className="text-sm text-stone mt-3">
               {property?.name ? (
                 <>
-                  Tu estancia en <strong className="text-navy-deep">{property.name}</strong> del{' '}
-                  <strong className="text-navy-deep">{booking.check_in}</strong> al{' '}
-                  <strong className="text-navy-deep">{booking.check_out}</strong> quedó lista.
+                  {t('Tu estancia en', 'Your stay at')} <strong className="text-navy-deep">{property.name}</strong> {t('del', 'from')}{' '}
+                  <strong className="text-navy-deep">{booking.check_in}</strong> {t('al', 'to')}{' '}
+                  <strong className="text-navy-deep">{booking.check_out}</strong> {t('quedó lista.', 'is all set.')}
                 </>
               ) : (
-                'Tu reserva quedó lista.'
+                t('Tu reserva quedó lista.', 'Your booking is all set.')
               )}{' '}
-              Te contactaremos por correo o WhatsApp con los detalles.
+              {t('Te contactaremos por correo o WhatsApp con los detalles.', 'We’ll contact you by email or WhatsApp with the details.')}
             </p>
           ) : (
             <p className="text-sm text-stone mt-3">
-              Te esperamos pronto. Te contactaremos por correo o WhatsApp con los detalles de tu reserva.
+              {t('Te esperamos pronto. Te contactaremos por correo o WhatsApp con los detalles de tu reserva.', 'See you soon. We’ll contact you by email or WhatsApp with your booking details.')}
             </p>
           )}
 
           <Link
-            href="/"
+            href={withLang(lang, '/')}
             className="mt-6 inline-block rounded-full bg-navy px-5 py-2.5 text-sm font-medium text-cream hover:bg-navy-deep transition"
           >
-            Volver al inicio
+            {t('Volver al inicio', 'Back to home')}
           </Link>
         </div>
       </main>
