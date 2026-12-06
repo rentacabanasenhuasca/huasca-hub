@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { requireHost } from '@/lib/hosts'
+import ShareCabinLink from '@/components/ShareCabinLink'
+import { SITE_URL } from '@/lib/site'
 
 export default async function PropiedadesPage() {
   const host = await requireHost()
@@ -8,7 +10,7 @@ export default async function PropiedadesPage() {
 
   const { data: properties } = await supabase
     .from('properties')
-    .select('id, name, status, capacity, bedrooms, weekday_price_mxn, weekend_price_mxn, pet_friendly')
+    .select('id, name, slug, status, capacity, bedrooms, weekday_price_mxn, weekend_price_mxn, pet_friendly')
     .eq('host_id', host.id)
     .is('archived_at', null)
     .order('created_at', { ascending: false })
@@ -47,10 +49,10 @@ export default async function PropiedadesPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {properties.map((p) => (
+            <div key={p.id} className="rounded-xl border border-stone/15 bg-white overflow-hidden hover:shadow-md hover:border-gold/50 transition">
             <Link
-              key={p.id}
               href={`/admin/propiedades/${p.id}`}
-              className="block rounded-xl border border-stone/15 bg-white overflow-hidden hover:shadow-md hover:border-gold/50 transition"
+              className="block"
             >
               {coverByProperty.get(p.id) ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -86,6 +88,12 @@ export default async function PropiedadesPage() {
                 </p>
               </div>
             </Link>
+            {p.status === 'published' && p.slug && (
+              <div className="border-t border-stone/10 px-5 py-3">
+                <ShareCabinLink url={`${SITE_URL}/cabanas/${p.slug}`} title={p.name} />
+              </div>
+            )}
+            </div>
           ))}
         </div>
       )}
