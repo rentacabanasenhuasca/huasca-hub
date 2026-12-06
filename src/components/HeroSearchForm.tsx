@@ -44,19 +44,6 @@ export default function HeroSearchForm({
           <input type="checkbox" name="jacuzzi" value="1" defaultChecked={defaultJacuzzi} className="accent-gold" />
           {t('Con jacuzzi', 'Hot tub')}
         </label>
-        <label className="flex h-[42px] items-center">
-          <span className="sr-only">{t('Tipo de propiedad', 'Property type')}</span>
-          <select
-            name="tipo"
-            defaultValue={defaultTipo}
-            className="h-[42px] rounded-full border border-stone/30 bg-transparent px-4 text-sm font-semibold text-navy-deep focus:border-gold focus:outline-none"
-          >
-            <option value="">{t('Todos los tipos', 'All types')}</option>
-            <option value="accesible">{t('Accesible', 'Budget')}</option>
-            <option value="media">{t('Media', 'Mid-range')}</option>
-            <option value="premium">Premium</option>
-          </select>
-        </label>
       </div>
       <button
         type="submit"

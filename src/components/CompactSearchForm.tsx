@@ -55,20 +55,6 @@ export default function CompactSearchForm({
         />
         🛁 {t('Con jacuzzi', 'Hot tub')}
       </label>
-      {/* Tipo de propiedad: lo define el anfitrión en cada anuncio. */}
-      <label className="self-center">
-        <span className="sr-only">{t('Tipo de propiedad', 'Property type')}</span>
-        <select
-          name="tipo"
-          defaultValue={defaultTipo}
-          className="rounded-full border border-stone/25 bg-white px-3 py-1.5 text-xs text-navy-deep focus:border-gold focus:outline-none"
-        >
-          <option value="">{t('Todos los tipos', 'All types')}</option>
-          <option value="accesible">{t('Accesible', 'Budget')}</option>
-          <option value="media">{t('Media', 'Mid-range')}</option>
-          <option value="premium">Premium</option>
-        </select>
-      </label>
       <button
         type="submit"
         className="rounded-full bg-gold px-4 py-1.5 text-xs font-semibold text-navy-deep hover:bg-gold-light transition shrink-0"
