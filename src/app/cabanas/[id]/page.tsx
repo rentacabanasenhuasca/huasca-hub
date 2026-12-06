@@ -21,6 +21,7 @@ import CabinAvailabilityCalendar from '@/components/CabinAvailabilityCalendar'
 import { LANDINGS } from '@/lib/seo-landings'
 import HuascaMap from '@/components/HuascaMap'
 import { optimizedImage } from '@/lib/media'
+import ShareCabinLink from '@/components/ShareCabinLink'
 import { getLang } from '@/lib/i18n-server'
 import { tr, withLang, langAlternates, pick, type Lang } from '@/lib/i18n'
 import { localizedLanding } from '@/lib/seo-landings-en'
@@ -404,6 +405,8 @@ export default async function CabanaPage({
                 {t('🚫 No se aceptan mascotas', '🚫 No pets allowed')}
               </p>
             )}
+
+            <ShareCabinLink title={property.name} en={lang === 'en'} className="mt-4" />
 
             {bedsByRoom.size > 0 && (
               <div className="mt-3 space-y-0.5 text-[15px] text-[#6f6d5c]">
