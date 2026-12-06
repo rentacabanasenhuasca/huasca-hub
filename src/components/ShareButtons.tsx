@@ -4,6 +4,7 @@
 // abre el menú del teléfono (Instagram, WhatsApp, Facebook, etc.); en
 // computadora se usan los links directos de cada red y "Copiar link".
 import { useState } from 'react'
+import { useLang } from '@/components/LangProvider'
 
 export default function ShareButtons({
   url,
@@ -16,6 +17,7 @@ export default function ShareButtons({
   caption?: string | null
   compact?: boolean
 }) {
+  const en = useLang() === 'en'
   const [copied, setCopied] = useState<string | null>(null)
   const text = caption?.trim() || title
   const enc = encodeURIComponent
@@ -26,7 +28,7 @@ export default function ShareButtons({
       setCopied(label)
       setTimeout(() => setCopied(null), 2000)
     } catch {
-      window.prompt('Copia el texto:', value)
+      window.prompt(en ? 'Copy the text:' : 'Copia el texto:', value)
     }
   }
 
@@ -47,9 +49,9 @@ export default function ShareButtons({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {!compact && <span className="mr-1 text-sm text-[#6f6d5c]">Compartir:</span>}
+      {!compact && <span className="mr-1 text-sm text-[#6f6d5c]">{en ? 'Share:' : 'Compartir:'}</span>}
       <button type="button" onClick={nativeShare} className={`${btn} sm:hidden`}>
-        Compartir
+        {en ? 'Share' : 'Compartir'}
       </button>
       <a
         className={btn}
@@ -76,11 +78,11 @@ export default function ShareButtons({
         X
       </a>
       <button type="button" onClick={() => copy(url, 'link')} className={btn}>
-        {copied === 'link' ? 'Link copiado' : 'Copiar link'}
+        {copied === 'link' ? (en ? 'Link copied' : 'Link copiado') : en ? 'Copy link' : 'Copiar link'}
       </button>
       {caption && (
         <button type="button" onClick={() => copy(`${caption.trim()}\n\n${url}`, 'texto')} className={btn}>
-          {copied === 'texto' ? 'Texto copiado' : 'Copiar texto para Instagram'}
+          {copied === 'texto' ? (en ? 'Text copied' : 'Texto copiado') : en ? 'Copy text for Instagram' : 'Copiar texto para Instagram'}
         </button>
       )}
     </div>
