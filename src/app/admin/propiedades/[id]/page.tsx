@@ -7,6 +7,8 @@ import { updateProperty, deleteProperty, duplicateProperty } from '../actions'
 import ConfirmSubmitButton from '@/components/ConfirmSubmitButton'
 import IcalSources from './IcalSources'
 import EmailTemplates from './EmailTemplates'
+import ShareCabinLink from '@/components/ShareCabinLink'
+import { SITE_URL } from '@/lib/site'
 
 export default async function EditarPropiedadPage({
   params,
@@ -110,6 +112,21 @@ export default async function EditarPropiedadPage({
         </form>
         </div>
       </div>
+      {property.status === 'published' && property.slug && (
+        <div className="mb-6 rounded-xl border border-stone/15 bg-white p-4">
+          <p className="mb-2 text-sm text-stone">
+            Link de la cabaña:{' '}
+            <a href={`/cabanas/${property.slug}`} target="_blank" rel="noopener noreferrer" className="text-gold underline underline-offset-2">
+              {`${SITE_URL}/cabanas/${property.slug}`}
+            </a>
+          </p>
+          <ShareCabinLink
+            url={`${SITE_URL}/cabanas/${property.slug}`}
+            title={property.name}
+            extraLinks={[{ label: '🇺🇸 Copiar link en inglés', url: `${SITE_URL}/en/cabanas/${property.slug}` }]}
+          />
+        </div>
+      )}
       <PropertyForm
         action={boundUpdate}
         amenities={amenities ?? []}
