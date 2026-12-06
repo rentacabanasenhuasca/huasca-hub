@@ -23,8 +23,16 @@ export function LangSwitch() {
   function go(target: Lang) {
     if (target === lang) return
     document.cookie = `${LANG_COOKIE}=${target}; path=/; max-age=31536000; samesite=lax`
-    const base = stripLang(window.location.pathname) + window.location.search + window.location.hash
-    window.location.href = withLang(target, base)
+    const path = stripLang(window.location.pathname)
+    if (target === 'en') {
+      window.location.href = withLang('en', path + window.location.search + window.location.hash)
+      return
+    }
+    // A español: ?lang=es hace que el servidor guarde la preferencia (y
+    // quita el parámetro), así ninguna petición pendiente la regresa a inglés.
+    const qs = new URLSearchParams(window.location.search)
+    qs.set('lang', 'es')
+    window.location.href = `${path}?${qs.toString()}${window.location.hash}`
   }
 
   const btn = (l: Lang, label: string) => (
