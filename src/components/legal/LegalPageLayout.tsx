@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { getLang } from '@/lib/i18n-server'
+import { withLang } from '@/lib/i18n'
 
 // Piezas compartidas entre las páginas legales del sitio (políticas,
 // reglamento, y cualquier otra que se agregue después) — mismo header,
 // misma tipografía de secciones, mismas listas. Así todas se ven como parte
 // del mismo sitio en vez de páginas sueltas.
 
-export function LegalPageShell({
+export async function LegalPageShell({
   title,
   subtitle,
   children,
@@ -15,14 +17,15 @@ export function LegalPageShell({
   subtitle: string
   children: React.ReactNode
 }) {
+  const lang = await getLang()
   return (
     <div className="font-body min-h-full bg-cream">
       <div className="sticky top-4 z-30 px-4">
         <div className="max-w-3xl mx-auto flex items-center justify-between rounded-[28px] border border-stone/10 bg-white/90 backdrop-blur-md pl-5 pr-2.5 py-2 shadow-[0_1px_3px_rgba(16,27,40,0.08)]">
-          <Link href="/" className="text-xs text-stone hover:text-navy-deep transition">
-            ← Volver
+          <Link href={withLang(lang, '/')} className="text-xs text-stone hover:text-navy-deep transition">
+            ← {lang === 'en' ? 'Back' : 'Volver'}
           </Link>
-          <Link href="/" aria-label="Huasca Retreats" className="shrink-0">
+          <Link href={withLang(lang, '/')} aria-label="Huasca Retreats" className="shrink-0">
             <Image src="/logo.png" alt="Huasca Retreats" width={800} height={750} className="h-16 w-auto drop-shadow-md" />
           </Link>
         </div>
