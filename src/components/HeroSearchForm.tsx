@@ -7,6 +7,8 @@
 import type { GuestCounts } from '@/lib/occupancy'
 import GuestPicker from '@/components/GuestPicker'
 import DateRangePicker from '@/components/DateRangePicker'
+import { useLang } from '@/components/LangProvider'
+import { tr } from '@/lib/i18n'
 
 export default function HeroSearchForm({
   defaultCheckin,
@@ -23,6 +25,8 @@ export default function HeroSearchForm({
   defaultTipo?: string
   action?: string
 }) {
+  const lang = useLang()
+  const t = (es: string, en: string) => tr(lang, es, en)
   return (
     <form
       id="buscar"
@@ -32,24 +36,24 @@ export default function HeroSearchForm({
     >
       <DateRangePicker defaultCheckin={defaultCheckin} defaultCheckout={defaultCheckout} />
       <div>
-        <span className="mb-1 block text-xs font-medium text-stone">Huéspedes</span>
+        <span className="mb-1 block text-xs font-medium text-stone">{t('Huéspedes', 'Guests')}</span>
         <GuestPicker defaultGuests={defaultGuests} />
       </div>
       <div className="flex flex-wrap gap-2 md:contents">
         <label className="flex h-[42px] cursor-pointer items-center gap-2 rounded-full border border-stone/30 px-4 text-sm font-semibold text-navy-deep transition hover:border-navy-deep has-[:checked]:border-gold has-[:checked]:bg-gold/15">
           <input type="checkbox" name="jacuzzi" value="1" defaultChecked={defaultJacuzzi} className="accent-gold" />
-          Con jacuzzi
+          {t('Con jacuzzi', 'Hot tub')}
         </label>
         <label className="flex h-[42px] items-center">
-          <span className="sr-only">Tipo de propiedad</span>
+          <span className="sr-only">{t('Tipo de propiedad', 'Property type')}</span>
           <select
             name="tipo"
             defaultValue={defaultTipo}
             className="h-[42px] rounded-full border border-stone/30 bg-transparent px-4 text-sm font-semibold text-navy-deep focus:border-gold focus:outline-none"
           >
-            <option value="">Todos los tipos</option>
-            <option value="accesible">Accesible</option>
-            <option value="media">Media</option>
+            <option value="">{t('Todos los tipos', 'All types')}</option>
+            <option value="accesible">{t('Accesible', 'Budget')}</option>
+            <option value="media">{t('Media', 'Mid-range')}</option>
             <option value="premium">Premium</option>
           </select>
         </label>
@@ -58,7 +62,7 @@ export default function HeroSearchForm({
         type="submit"
         className="h-12 rounded-lg bg-gold px-8 text-base font-semibold text-navy-deep transition hover:bg-gold-light md:h-[42px]"
       >
-        Buscar
+        {t('Buscar', 'Search')}
       </button>
     </form>
   )

@@ -7,6 +7,7 @@
 // otro hospedaje, cada quien pone su propio número ahí sin tocar código.
 import { usePathname } from 'next/navigation'
 import { trackMetaEvent } from '@/lib/meta-pixel'
+import { useLang } from '@/components/LangProvider'
 
 function digitsOnly(phone: string) {
   return phone.replace(/[^\d]/g, '')
@@ -14,6 +15,7 @@ function digitsOnly(phone: string) {
 
 export default function WhatsAppFloatButton({ phone }: { phone: string | null }) {
   const pathname = usePathname()
+  const lang = useLang()
 
   const isPublicPage = !pathname.startsWith('/admin') && !pathname.startsWith('/login')
   if (!isPublicPage || !phone) return null
@@ -21,14 +23,14 @@ export default function WhatsAppFloatButton({ phone }: { phone: string | null })
   const digits = digitsOnly(phone)
   if (!digits) return null
 
-  const href = `https://wa.me/${digits}?text=${encodeURIComponent('Hola, tengo una pregunta sobre una reserva.')}`
+  const href = `https://wa.me/${digits}?text=${encodeURIComponent(lang === 'en' ? 'Hi, I have a question about a booking.' : 'Hola, tengo una pregunta sobre una reserva.')}`
 
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Escríbenos por WhatsApp"
+      aria-label={lang === 'en' ? 'Message us on WhatsApp' : 'Escríbenos por WhatsApp'}
       onClick={() => trackMetaEvent('Contact')}
       className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] shadow-lg shadow-black/20 transition hover:scale-105 hover:brightness-105 sm:h-16 sm:w-16"
     >

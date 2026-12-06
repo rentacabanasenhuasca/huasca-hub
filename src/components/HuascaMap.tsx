@@ -6,6 +6,8 @@
 // está por aparecer en pantalla, para no hacer más lenta la página.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HUASCA_BOUNDS, HUASCA_PLACES, directionsUrl } from '@/lib/huasca-places'
+import { useLang } from '@/components/LangProvider'
+import { withLang } from '@/lib/i18n'
 
 export type MapCabin = {
   id: string
@@ -67,7 +69,7 @@ function money(n: number) {
   return `$${Math.round(n).toLocaleString('es-MX')}`
 }
 
-function cabinPopup(group: MapCabin[], selected?: string) {
+function cabinPopup(group: MapCabin[], selected: string | undefined, en: boolean) {
   const sorted = selected ? [...group].sort((a, b) => (a.slug === selected ? -1 : b.slug === selected ? 1 : 0)) : group
   const items = sorted
     .map(
@@ -75,8 +77,8 @@ function cabinPopup(group: MapCabin[], selected?: string) {
       <li class="hr-pop-item${c.slug === selected ? ' is-selected' : ''}">
         ${c.cover ? `<img src="${esc(c.cover)}" alt="" loading="lazy" />` : '<span class="hr-pop-noimg"></span>'}
         <div>
-          <a class="hr-pop-name" href="/cabanas/${esc(c.slug)}">${esc(c.name)}</a>
-          ${c.price ? `<span class="hr-pop-price">Desde ${money(c.price)} / noche</span>` : ''}
+          <a class="hr-pop-name" href="${en ? '/en' : ''}/cabanas/${esc(c.slug)}">${esc(c.name)}</a>
+          ${c.price ? `<span class="hr-pop-price">${en ? 'From' : 'Desde'} ${money(c.price)} / ${en ? 'night' : 'noche'}</span>` : ''}
         </div>
       </li>`
     )
@@ -84,13 +86,15 @@ function cabinPopup(group: MapCabin[], selected?: string) {
   const first = group[0]
   return `
     <div class="hr-pop">
-      ${group.length > 1 ? `<p class="hr-pop-title">${group.length} cabañas en este punto</p>` : ''}
+      ${group.length > 1 ? `<p class="hr-pop-title">${group.length} ${en ? 'cabins at this spot' : 'cabañas en este punto'}</p>` : ''}
       <ul class="hr-pop-list">${items}</ul>
-      <a class="hr-pop-dir" href="${directionsUrl(first.lat, first.lng)}" target="_blank" rel="noopener noreferrer">Cómo llegar en Google Maps</a>
+      <a class="hr-pop-dir" href="${directionsUrl(first.lat, first.lng)}" target="_blank" rel="noopener noreferrer">${en ? 'Directions in Google Maps' : 'Cómo llegar en Google Maps'}</a>
     </div>`
 }
 
 export default function HuascaMap({ cabins, focusSlug, className = '', height = 560 }: Props) {
+  const lang = useLang()
+  const en = lang === 'en'
   const boxRef = useRef<HTMLDivElement>(null)
   const mapEl = useRef<HTMLDivElement>(null)
   const mapRef = useRef<any>(null)
@@ -168,10 +172,10 @@ export default function HuascaMap({ cabins, focusSlug, className = '', height = 
         // Lugares de la zona
         for (const p of HUASCA_PLACES) {
           const icon = L.divIcon({ className: 'hr-place', html: '<span></span>', iconSize: [14, 14], iconAnchor: [7, 7] })
-          L.marker([p.lat, p.lng], { icon, keyboard: true, title: p.name })
-            .bindTooltip(esc(p.name), { direction: 'right', offset: [8, 0], className: 'hr-place-label', permanent: true })
+          L.marker([p.lat, p.lng], { icon, keyboard: true, title: en ? p.name_en ?? p.name : p.name })
+            .bindTooltip(esc(en ? p.name_en ?? p.name : p.name), { direction: 'right', offset: [8, 0], className: 'hr-place-label', permanent: true })
             .bindPopup(
-              `<div class="hr-pop"><p class="hr-pop-name">${esc(p.name)}</p><p class="hr-pop-note">${esc(p.note)}</p><a class="hr-pop-dir" href="${directionsUrl(p.lat, p.lng)}" target="_blank" rel="noopener noreferrer">Cómo llegar en Google Maps</a></div>`
+              `<div class="hr-pop"><p class="hr-pop-name">${esc(en ? p.name_en ?? p.name : p.name)}</p><p class="hr-pop-note">${esc(en ? p.note_en ?? p.note : p.note)}</p><a class="hr-pop-dir" href="${directionsUrl(p.lat, p.lng)}" target="_blank" rel="noopener noreferrer">${en ? 'Directions in Google Maps' : 'Cómo llegar en Google Maps'}</a></div>`
             )
             .addTo(map)
         }
@@ -208,11 +212,11 @@ export default function HuascaMap({ cabins, focusSlug, className = '', height = 
               iconAnchor: [0, 0],
             })
             const marker = L.marker([lat, lng], { icon, keyboard: true, title: label, riseOnHover: true, zIndexOffset: focus ? 1000 : 500 })
-              .bindPopup(cabinPopup(g.cabins, focusSlug), { maxWidth: 300, minWidth: 240 })
+              .bindPopup(cabinPopup(g.cabins, focusSlug, en), { maxWidth: 300, minWidth: 240 })
               .addTo(cabinLayer.current)
             groupsRef.current.push({ marker, cabins: g.cabins })
             if (openSlug && g.cabins.some((c) => c.slug === openSlug)) {
-              marker.setPopupContent(cabinPopup(g.cabins, openSlug))
+              marker.setPopupContent(cabinPopup(g.cabins, openSlug, en))
               marker.openPopup()
             }
           }
@@ -273,11 +277,11 @@ export default function HuascaMap({ cabins, focusSlug, className = '', height = 
 
   const mapBox = (
     <div className="relative overflow-hidden rounded-lg border border-[#ddd6c8] bg-[#e9e1d2]" style={{ height }}>
-      <div ref={mapEl} className="hr-map h-full w-full" aria-label="Mapa de las cabañas y lugares de Huasca" role="region" />
-      {!ready && !failed && <p className="absolute inset-0 flex items-center justify-center text-sm text-[#6f6d5c]">Cargando mapa…</p>}
+      <div ref={mapEl} className="hr-map h-full w-full" aria-label={en ? 'Map of the cabins and places in Huasca' : 'Mapa de las cabañas y lugares de Huasca'} role="region" />
+      {!ready && !failed && <p className="absolute inset-0 flex items-center justify-center text-sm text-[#6f6d5c]">{en ? 'Loading map…' : 'Cargando mapa…'}</p>}
       {failed && (
         <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-[#6f6d5c]">
-          No se pudo cargar el mapa. Revisa tu conexión y vuelve a abrir la página.
+          {en ? 'The map could not load. Check your connection and reload the page.' : 'No se pudo cargar el mapa. Revisa tu conexión y vuelve a abrir la página.'}
         </p>
       )}
       {ready && locked && (
@@ -286,7 +290,7 @@ export default function HuascaMap({ cabins, focusSlug, className = '', height = 
           onClick={unlock}
           className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-navy-deep/90 px-4 py-2 text-xs font-medium text-[#f8f6f1] shadow"
         >
-          Toca aquí para mover el mapa
+          {en ? 'Tap here to move the map' : 'Toca aquí para mover el mapa'}
         </button>
       )}
       {ready && !focusSlug && (
@@ -295,7 +299,7 @@ export default function HuascaMap({ cabins, focusSlug, className = '', height = 
           onClick={showAll}
           className="absolute right-3 top-3 z-[500] rounded-md border border-[#ddd6c8] bg-white px-3 py-1.5 text-xs font-semibold text-navy-deep shadow-sm hover:bg-[#f8f6f1]"
         >
-          Ver toda la zona
+          {en ? 'Show the whole area' : 'Ver toda la zona'}
         </button>
       )}
     </div>
@@ -310,14 +314,14 @@ export default function HuascaMap({ cabins, focusSlug, className = '', height = 
         <div className="grid gap-5 md:grid-cols-[300px_1fr]">
           <div className="order-2 md:order-1">
             <label htmlFor="hr-map-search" className="mb-2 block text-sm font-semibold">
-              Busca tu cabaña
+              {en ? 'Find your cabin' : 'Busca tu cabaña'}
             </label>
             <input
               id="hr-map-search"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nombre de la cabaña"
+              placeholder={en ? 'Cabin name' : 'Nombre de la cabaña'}
               className="w-full rounded-md border border-[#ddd6c8] bg-white px-3 py-2.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-gold"
             />
             <ul className="mt-3 max-h-[300px] overflow-y-auto md:max-h-[480px]">
@@ -336,12 +340,12 @@ export default function HuascaMap({ cabins, focusSlug, className = '', height = 
                     )}
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{c.name}</span>
-                      {c.price ? <span className="block text-xs text-[#6f6d5c]">Desde {money(c.price)} / noche</span> : null}
+                      {c.price ? <span className="block text-xs text-[#6f6d5c]">{en ? 'From' : 'Desde'} {money(c.price)} / {en ? 'night' : 'noche'}</span> : null}
                     </span>
                   </button>
                 </li>
               ))}
-              {filtered.length === 0 && <li className="py-3 text-sm text-[#6f6d5c]">Ninguna cabaña con ese nombre.</li>}
+              {filtered.length === 0 && <li className="py-3 text-sm text-[#6f6d5c]">{en ? 'No cabin with that name.' : 'Ninguna cabaña con ese nombre.'}</li>}
             </ul>
           </div>
           <div className="order-1 md:order-2">{mapBox}</div>

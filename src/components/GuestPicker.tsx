@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GuestCounts } from '@/lib/occupancy'
 import { guestsSummary } from '@/lib/occupancy'
+import { useLang } from '@/components/LangProvider'
 
 // Selector de huéspedes tipo Airbnb: adultos/niños/infantes/mascotas con
 // contadores, dentro de un <form method="get">. Manda su valor vía inputs
@@ -15,6 +16,8 @@ export default function GuestPicker({
   // En la página de una cabaña que no acepta mascotas: no se pueden agregar.
   petsAllowed?: boolean
 }) {
+  const lang = useLang()
+  const en = lang === 'en'
   const [guests, setGuests] = useState<GuestCounts>(petsAllowed ? defaultGuests : { ...defaultGuests, pets: 0 })
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -45,30 +48,30 @@ export default function GuestPicker({
         onClick={() => setOpen((v) => !v)}
         className="w-full text-left rounded-xl border border-stone/25 bg-white px-3 py-2.5 text-sm text-navy-deep truncate focus:outline-none focus:ring-2 focus:ring-gold/50"
       >
-        {guestsSummary(guests)}
+        {guestsSummary(guests, lang)}
       </button>
 
       {open && (
         <div className="absolute z-20 mt-2 left-0 w-72 max-w-[85vw] rounded-2xl border border-stone/10 bg-white shadow-xl shadow-navy-deep/10 p-4 space-y-4">
           <Counter
-            label="Adultos"
-            hint="13+ años"
+            label={en ? 'Adults' : 'Adultos'}
+            hint={en ? 'Ages 13+' : '13+ años'}
             value={guests.adults}
             min={1}
             onDecrease={() => update('adults', -1, 1)}
             onIncrease={() => update('adults', 1, 1)}
           />
           <Counter
-            label="Niños"
-            hint="3–12 años"
+            label={en ? 'Children' : 'Niños'}
+            hint={en ? 'Ages 3–12' : '3–12 años'}
             value={guests.children}
             min={0}
             onDecrease={() => update('children', -1, 0)}
             onIncrease={() => update('children', 1, 0)}
           />
           <Counter
-            label="Infantes"
-            hint="menores de 3"
+            label={en ? 'Infants' : 'Infantes'}
+            hint={en ? 'Under 3' : 'menores de 3'}
             value={guests.infants}
             min={0}
             onDecrease={() => update('infants', -1, 0)}
@@ -76,7 +79,7 @@ export default function GuestPicker({
           />
           {petsAllowed ? (
             <Counter
-              label="Mascotas"
+              label={en ? 'Pets' : 'Mascotas'}
               hint=""
               value={guests.pets}
               min={0}
@@ -84,14 +87,14 @@ export default function GuestPicker({
               onIncrease={() => update('pets', 1, 0)}
             />
           ) : (
-            <p className="rounded-lg bg-burnt-orange/10 px-3 py-2 text-sm font-medium text-burnt-orange">🚫 Esta cabaña no acepta mascotas</p>
+            <p className="rounded-lg bg-burnt-orange/10 px-3 py-2 text-sm font-medium text-burnt-orange">{en ? '🚫 This cabin does not allow pets' : '🚫 Esta cabaña no acepta mascotas'}</p>
           )}
           <button
             type="button"
             onClick={() => setOpen(false)}
             className="w-full rounded-full bg-navy px-4 py-2 text-sm font-medium text-cream hover:bg-navy-deep transition"
           >
-            Listo
+            {en ? 'Done' : 'Listo'}
           </button>
         </div>
       )}

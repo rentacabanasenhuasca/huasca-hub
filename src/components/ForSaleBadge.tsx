@@ -3,12 +3,12 @@
 // Es pequeño y va en una esquina para no tapar la foto. El contenedor padre
 // debe tener `position: relative`; el tamaño y la posición llegan en className
 // (por ejemplo "top-3 left-3 w-14").
-export default function ForSaleBadge({ className = '' }: { className?: string }) {
+export default function ForSaleBadge({ className = '', en = false }: { className?: string; en?: boolean }) {
   return (
     <span
       role="img"
-      aria-label="Propiedad en venta"
-      title="Esta propiedad está en venta"
+      aria-label={en ? 'Property for sale' : 'Propiedad en venta'}
+      title={en ? 'This property is for sale' : 'Esta propiedad está en venta'}
       className={`pointer-events-none absolute z-10 block -rotate-6 drop-shadow-[0_3px_6px_rgba(0,0,0,0.35)] ${className}`}
     >
       <svg viewBox="0 0 100 104" className="block h-auto w-full" aria-hidden>
@@ -29,7 +29,7 @@ export default function ForSaleBadge({ className = '' }: { className?: string })
           fontSize="19"
           fill="#b91c1c"
         >
-          SE
+          {en ? 'FOR' : 'SE'}
         </text>
         <text
           x="50"
@@ -40,7 +40,7 @@ export default function ForSaleBadge({ className = '' }: { className?: string })
           fontSize="17"
           fill="#b91c1c"
         >
-          VENDE
+          {en ? 'SALE' : 'VENDE'}
         </text>
       </svg>
     </span>

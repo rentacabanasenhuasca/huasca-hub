@@ -6,10 +6,16 @@
 // Además sirve para elegir fechas: un clic en la llegada y otro en la salida
 // llenan la búsqueda de la página y se calcula el precio.
 import { useMemo, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useLang, useLangPathname } from '@/components/LangProvider'
 
-const WEEKDAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
-const MONTHS = [
+const WEEKDAYS_ES = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
+const WEEKDAYS_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const MONTHS_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+const MONTHS_ES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ]
@@ -43,6 +49,9 @@ function MonthGrid({
   end: string | null
   onPick: (date: string) => void
 }) {
+  const en = useLang() === 'en'
+  const MONTHS = en ? MONTHS_EN : MONTHS_ES
+  const WEEKDAYS = en ? WEEKDAYS_EN : WEEKDAYS_ES
   const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay()
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
   const cells: (string | null)[] = [
@@ -70,13 +79,13 @@ function MonthGrid({
           const inRange = start && end && date > start && date < end
 
           let cls = 'bg-gold/15 text-navy-deep hover:ring-2 hover:ring-gold cursor-pointer'
-          let label = 'Disponible'
+          let label = en ? 'Available' : 'Disponible'
           if (outOfRange) {
             cls = 'text-stone/40 cursor-default'
-            label = 'Fuera de fechas'
+            label = en ? 'Out of range' : 'Fuera de fechas'
           } else if (isBlocked) {
             cls = 'bg-stone/10 text-stone/60 line-through cursor-pointer'
-            label = 'No disponible'
+            label = en ? 'Unavailable' : 'No disponible'
           }
           if (inRange) cls = 'bg-gold/45 text-navy-deep cursor-pointer'
           if (isEdge) cls = 'bg-gold text-navy-deep font-semibold cursor-pointer'
@@ -87,7 +96,7 @@ function MonthGrid({
               type="button"
               disabled={outOfRange}
               title={label}
-              aria-label={`${day} de ${MONTHS[month]}: ${label}`}
+              aria-label={en ? `${MONTHS[month]} ${day}: ${label}` : `${day} de ${MONTHS[month]}: ${label}`}
               onClick={() => onPick(date)}
               className={`h-10 rounded-lg text-sm transition ${cls}`}
             >
@@ -114,7 +123,8 @@ export default function CabinAvailabilityCalendar({
   checkout?: string
 }) {
   const router = useRouter()
-  const pathname = usePathname()
+  const pathname = useLangPathname()
+  const en = useLang() === 'en'
   const searchParams = useSearchParams()
   const blocked = useMemo(() => new Set(blockedDates), [blockedDates])
 
@@ -148,7 +158,7 @@ export default function CabinAvailabilityCalendar({
     // ese día puede estar ocupado (otro huésped llega ese mismo día).
     if (start && !end && date > start) {
       if (!nightsFree(start, date)) {
-        setMessage('Hay noches ocupadas en medio de esas fechas. Elige otra salida.')
+        setMessage(en ? 'Some nights in between are booked. Choose another check-out.' : 'Hay noches ocupadas en medio de esas fechas. Elige otra salida.')
         return
       }
       setEnd(date)
@@ -160,7 +170,7 @@ export default function CabinAvailabilityCalendar({
     }
     // Primer clic (o reinicio): fecha de llegada, esa noche tiene que estar libre.
     if (blocked.has(date)) {
-      setMessage('Ese día no está disponible para llegar.')
+      setMessage(en ? 'That day is not available for check-in.' : 'Ese día no está disponible para llegar.')
       return
     }
     setStart(date)
@@ -177,19 +187,19 @@ export default function CabinAvailabilityCalendar({
           type="button"
           onClick={() => setOffset((o) => Math.max(0, o - 1))}
           disabled={offset === 0}
-          aria-label="Mes anterior"
+          aria-label={en ? 'Previous month' : 'Mes anterior'}
           className="h-9 w-9 rounded-full border border-stone/20 text-navy-deep hover:bg-cream disabled:opacity-30 disabled:hover:bg-transparent transition"
         >
           ←
         </button>
         <p className="text-xs text-stone">
-          {start && !end ? 'Ahora elige tu día de salida' : 'Toca un día libre para elegir tu llegada'}
+          {start && !end ? (en ? 'Now choose your check-out day' : 'Ahora elige tu día de salida') : en ? 'Tap an open day to choose your check-in' : 'Toca un día libre para elegir tu llegada'}
         </p>
         <button
           type="button"
           onClick={() => setOffset((o) => Math.min(lastOffset, o + 1))}
           disabled={offset >= lastOffset}
-          aria-label="Mes siguiente"
+          aria-label={en ? 'Next month' : 'Mes siguiente'}
           className="h-9 w-9 rounded-full border border-stone/20 text-navy-deep hover:bg-cream disabled:opacity-30 disabled:hover:bg-transparent transition"
         >
           →
@@ -210,15 +220,15 @@ export default function CabinAvailabilityCalendar({
       <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-stone">
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-gold/15 border border-stone/15" />
-          Disponible
+          {en ? 'Available' : 'Disponible'}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-stone/10 border border-stone/15" />
-          No disponible
+          {en ? 'Unavailable' : 'No disponible'}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-gold" />
-          Tus fechas
+          {en ? 'Your dates' : 'Tus fechas'}
         </span>
       </div>
     </div>

@@ -7,10 +7,12 @@
 import { useEffect, useState } from 'react'
 import { optimizedImage } from '@/lib/media'
 import ForSaleBadge from '@/components/ForSaleBadge'
+import { useLang } from '@/components/LangProvider'
 
 type Photo = { url: string; category: string | null; description: string | null }
 
 export default function PhotoGallery({ photos, alt, forSale = false }: { photos: Photo[]; alt: string; forSale?: boolean }) {
+  const en = useLang() === 'en'
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export default function PhotoGallery({ photos, alt, forSale = false }: { photos:
   if (photos.length === 0) {
     return (
       <div className="h-56 sm:h-72 rounded-lg bg-white border border-stone/10 flex items-center justify-center text-stone mb-8">
-        Sin fotos todavía
+        {en ? 'No photos yet' : 'Sin fotos todavía'}
       </div>
     )
   }
@@ -57,14 +59,14 @@ export default function PhotoGallery({ photos, alt, forSale = false }: { photos:
             />
           ))}
         </div>
-        {forSale && <ForSaleBadge className="top-3 left-3 sm:top-5 sm:left-5 w-16 sm:w-20" />}
+        {forSale && <ForSaleBadge en={en} className="top-3 left-3 sm:top-5 sm:left-5 w-16 sm:w-20" />}
         {photos.length > 1 && (
           <button
             type="button"
             onClick={() => setOpen(true)}
             className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 rounded-full bg-white/95 backdrop-blur px-4 py-2 text-xs sm:text-sm font-medium text-navy-deep shadow-md hover:bg-white transition"
           >
-            Ver todas las fotos ({photos.length})
+            {en ? 'See all photos' : 'Ver todas las fotos'} ({photos.length})
           </button>
         )}
       </div>
@@ -73,12 +75,12 @@ export default function PhotoGallery({ photos, alt, forSale = false }: { photos:
         <div className="fixed inset-0 z-50 bg-navy-deep/98 overflow-y-auto">
           <div className="sticky top-0 z-10 flex items-center justify-between bg-navy-deep/98 px-4 py-3 sm:px-6">
             <p className="text-cream text-sm">
-              {photos.length} {photos.length === 1 ? 'foto' : 'fotos'}
+              {photos.length} {photos.length === 1 ? (en ? 'photo' : 'foto') : en ? 'photos' : 'fotos'}
             </p>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Cerrar"
+              aria-label={en ? 'Close' : 'Cerrar'}
               className="rounded-full bg-white/10 hover:bg-white/20 text-cream h-9 w-9 flex items-center justify-center transition"
             >
               ✕

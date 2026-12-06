@@ -9,12 +9,19 @@ import Link from 'next/link'
 
 import { useEffect, useMemo, useRef } from 'react'
 import { optimizedImage } from '@/lib/media'
+import { useLang } from '@/components/LangProvider'
+import { withLang } from '@/lib/i18n'
 
 type Property = { id: string; slug: string; name: string; cover_photo_url: string | null; whatsapp?: boolean }
 type BlockedDate = { property_id: string; date: string }
 
-const WEEKDAY_LABELS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
-const MONTH_LABELS = [
+const WEEKDAY_LABELS_ES = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
+const WEEKDAY_LABELS_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const MONTH_LABELS_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+const MONTH_LABELS_ES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ]
@@ -62,6 +69,10 @@ export default function PublicAvailabilityGrid({
   windowEnd: string
   blockedDates: BlockedDate[]
 }) {
+  const lang = useLang()
+  const en = lang === 'en'
+  const WEEKDAY_LABELS = en ? WEEKDAY_LABELS_EN : WEEKDAY_LABELS_ES
+  const MONTH_LABELS = en ? MONTH_LABELS_EN : MONTH_LABELS_ES
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const days = useMemo(() => eachDateInRange(windowStart, windowEnd), [windowStart, windowEnd])
@@ -146,7 +157,7 @@ export default function PublicAvailabilityGrid({
                 <td className="sticky left-0 bg-white z-10 px-2 py-2 text-navy-deep border-b border-stone/10 font-medium">
                   <div className="flex items-center gap-2 min-w-0">
                     <Link
-                      href={`/cabanas/${property.slug}`}
+                      href={withLang(lang, `/cabanas/${property.slug}`)}
                       className="flex items-center gap-2 min-w-0 hover:underline"
                     >
                       {property.cover_photo_url ? (
@@ -163,7 +174,7 @@ export default function PublicAvailabilityGrid({
                       <span className="min-w-0">
                         <span className="block truncate">{property.name}</span>
                         {property.whatsapp && (
-                          <span className="block text-[10px] font-normal text-[#128C7E]">Reserva por WhatsApp</span>
+                          <span className="block text-[10px] font-normal text-[#128C7E]">{en ? 'Book via WhatsApp' : 'Reserva por WhatsApp'}</span>
                         )}
                       </span>
                     </Link>
@@ -174,7 +185,7 @@ export default function PublicAvailabilityGrid({
                   return (
                     <td
                       key={d.date}
-                      title={isBlocked ? 'Reservado' : 'Disponible'}
+                      title={isBlocked ? (en ? 'Booked' : 'Reservado') : en ? 'Available' : 'Disponible'}
                       className={`border-b border-l border-stone/10 h-8 ${
                         isBlocked ? 'bg-navy' : 'bg-gold/15'
                       }`}
@@ -190,13 +201,13 @@ export default function PublicAvailabilityGrid({
       <div className="flex items-center gap-4 mt-3 text-xs text-stone">
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-gold/15 border border-stone/15" />
-          Disponible
+          {en ? 'Available' : 'Disponible'}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-navy" />
-          Reservado
+          {en ? 'Booked' : 'Reservado'}
         </span>
-        <span className="hidden sm:inline">Desplázate con el mouse/trackpad sobre el calendario</span>
+        <span className="hidden sm:inline">{en ? 'Scroll over the calendar with your mouse/trackpad' : 'Desplázate con el mouse/trackpad sobre el calendario'}</span>
       </div>
     </div>
   )

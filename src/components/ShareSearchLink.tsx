@@ -6,6 +6,7 @@
 // o mandarlo ya armado por WhatsApp a quien le esté preguntando.
 import { useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { useLang } from '@/components/LangProvider'
 
 export default function ShareSearchLink() {
   const pathname = usePathname()
@@ -17,16 +18,19 @@ export default function ShareSearchLink() {
   // al cliente). Se llena después de montar, en un efecto: el primer render
   // en el navegador coincide con el del servidor (origin vacío) y solo
   // después se actualiza, que es un re-render normal, no un mismatch.
+  const lang = useLang()
   const [origin, setOrigin] = useState('')
+  const [path, setPath] = useState('')
 
   useEffect(() => {
     // Lectura de window.location, imposible de hacer en el render (el
     // servidor no la tiene) — este es justo el caso que este patrón cubre.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrigin(window.location.origin)
+    setPath(window.location.pathname)
   }, [])
 
-  const url = `${origin}${pathname}?${searchParams.toString()}`
+  const url = `${origin}${path || pathname}?${searchParams.toString()}`
 
   async function copyLink() {
     try {
@@ -39,7 +43,7 @@ export default function ShareSearchLink() {
     }
   }
 
-  const waText = encodeURIComponent(`Mira estas cabañas disponibles: ${url}`)
+  const waText = encodeURIComponent(lang === 'en' ? `Check out these available cabins: ${url}` : `Mira estas cabañas disponibles: ${url}`)
 
   return (
     <div className="flex items-center gap-3 text-xs">
@@ -48,7 +52,7 @@ export default function ShareSearchLink() {
         onClick={copyLink}
         className="rounded-full border border-stone/25 px-3 py-1.5 text-navy-deep hover:bg-white transition"
       >
-        {copied ? 'Copiado ✓' : 'Copiar link'}
+        {copied ? (lang === 'en' ? 'Copied ✓' : 'Copiado ✓') : lang === 'en' ? 'Copy link' : 'Copiar link'}
       </button>
       <a
         href={`https://wa.me/?text=${waText}`}
@@ -56,7 +60,7 @@ export default function ShareSearchLink() {
         rel="noopener noreferrer"
         className="rounded-full border border-stone/25 px-3 py-1.5 text-navy-deep hover:bg-white transition"
       >
-        Compartir por WhatsApp
+        {lang === 'en' ? 'Share on WhatsApp' : 'Compartir por WhatsApp'}
       </a>
     </div>
   )

@@ -8,6 +8,8 @@
 import type { GuestCounts } from '@/lib/occupancy'
 import GuestPicker from '@/components/GuestPicker'
 import DateRangePicker from '@/components/DateRangePicker'
+import { useLang } from '@/components/LangProvider'
+import { tr } from '@/lib/i18n'
 
 export default function CompactSearchForm({
   defaultCheckin,
@@ -24,6 +26,8 @@ export default function CompactSearchForm({
   defaultTipo?: string
   action?: string
 }) {
+  const lang = useLang()
+  const t = (es: string, en: string) => tr(lang, es, en)
   return (
     <form
       method="get"
@@ -34,7 +38,7 @@ export default function CompactSearchForm({
         <DateRangePicker defaultCheckin={defaultCheckin} defaultCheckout={defaultCheckout} size="sm" />
       </div>
       <div className="flex-1 sm:flex-none sm:w-40">
-        <span className="block text-[10px] font-medium text-stone mb-0.5">Huéspedes</span>
+        <span className="block text-[10px] font-medium text-stone mb-0.5">{t('Huéspedes', 'Guests')}</span>
         <GuestPicker defaultGuests={defaultGuests} />
       </div>
       {/* Filtro rápido de amenidad, al estilo de los chips de Airbnb — hoy
@@ -49,19 +53,19 @@ export default function CompactSearchForm({
           defaultChecked={defaultJacuzzi}
           className="accent-gold"
         />
-        🛁 Con jacuzzi
+        🛁 {t('Con jacuzzi', 'Hot tub')}
       </label>
       {/* Tipo de propiedad: lo define el anfitrión en cada anuncio. */}
       <label className="self-center">
-        <span className="sr-only">Tipo de propiedad</span>
+        <span className="sr-only">{t('Tipo de propiedad', 'Property type')}</span>
         <select
           name="tipo"
           defaultValue={defaultTipo}
           className="rounded-full border border-stone/25 bg-white px-3 py-1.5 text-xs text-navy-deep focus:border-gold focus:outline-none"
         >
-          <option value="">Todos los tipos</option>
-          <option value="accesible">Accesible</option>
-          <option value="media">Media</option>
+          <option value="">{t('Todos los tipos', 'All types')}</option>
+          <option value="accesible">{t('Accesible', 'Budget')}</option>
+          <option value="media">{t('Media', 'Mid-range')}</option>
           <option value="premium">Premium</option>
         </select>
       </label>
@@ -69,7 +73,7 @@ export default function CompactSearchForm({
         type="submit"
         className="rounded-full bg-gold px-4 py-1.5 text-xs font-semibold text-navy-deep hover:bg-gold-light transition shrink-0"
       >
-        Buscar
+        {t('Buscar', 'Search')}
       </button>
     </form>
   )

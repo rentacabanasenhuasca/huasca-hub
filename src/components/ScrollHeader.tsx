@@ -6,8 +6,11 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { useLang } from '@/components/LangProvider'
+import { withLang } from '@/lib/i18n'
 
 export default function ScrollHeader({ children }: { children: React.ReactNode }) {
+  const lang = useLang()
   const [show, setShow] = useState(false)
 
   useEffect(() => {
@@ -26,7 +29,7 @@ export default function ScrollHeader({ children }: { children: React.ReactNode }
       inert={!show}
     >
       <div className="mx-auto flex max-w-[1240px] items-center gap-4 px-4 py-2 sm:px-6">
-        <Link href="/" aria-label="Huasca Retreats" className="shrink-0">
+        <Link href={withLang(lang, '/')} aria-label="Huasca Retreats" className="shrink-0">
           <Image src="/logo.png" alt="" width={800} height={750} className="h-12 w-auto" />
         </Link>
         <div className="hidden min-w-0 flex-1 justify-end md:flex">{children}</div>
@@ -34,7 +37,7 @@ export default function ScrollHeader({ children }: { children: React.ReactNode }
           href="#buscar"
           className="ml-auto rounded-md bg-gold px-4 py-2 text-sm font-semibold text-navy-deep md:hidden"
         >
-          Buscar fechas
+          {lang === 'en' ? 'Search dates' : 'Buscar fechas'}
         </a>
       </div>
     </div>
