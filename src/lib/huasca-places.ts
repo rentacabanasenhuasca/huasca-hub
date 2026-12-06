@@ -6,19 +6,21 @@ export type MapPlace = {
   lat: number
   lng: number
   note: string
+  name_en?: string
+  note_en?: string
 }
 
 export const HUASCA_PLACES: MapPlace[] = [
-  { name: 'Centro de Huasca', lat: 20.2035, lng: -98.5764, note: 'Pueblo Mágico: plaza, parroquia, mercado y restaurantes.' },
-  { name: 'Prismas Basálticos', lat: 20.2346, lng: -98.5641, note: 'Columnas de roca volcánica y cascadas. Abierto todos los días.' },
-  { name: 'Hacienda Santa María Regla', lat: 20.2383, lng: -98.5621, note: 'Hacienda minera del siglo XVIII con recorridos guiados.' },
-  { name: 'Hacienda San Miguel Regla', lat: 20.2189, lng: -98.5604, note: 'Hacienda histórica junto al lago, con restaurante.' },
-  { name: 'Bosque de las Truchas', lat: 20.217, lng: -98.5574, note: 'Pesca de trucha, lanchas y comida a la orilla del lago.' },
-  { name: 'Presa San Antonio', lat: 20.2282, lng: -98.5633, note: 'Presa rodeada de bosque, buena para caminar.' },
-  { name: 'Peña del Aire', lat: 20.2778, lng: -98.5176, note: 'Mirador sobre la barranca, tirolesa y columpio extremo.' },
-  { name: 'Real del Monte', lat: 20.1405, lng: -98.6726, note: 'Pueblo Mágico minero, famoso por sus pastes.' },
-  { name: 'Peñas Cargadas', lat: 20.1148, lng: -98.6268, note: 'Rocas gigantes en equilibrio. Abre sábado y domingo.' },
-  { name: 'Mineral del Chico', lat: 20.2157, lng: -98.7311, note: 'Pueblo Mágico en el bosque, con miradores y senderos.' },
+  { name: 'Centro de Huasca', lat: 20.2035, lng: -98.5764, note: 'Pueblo Mágico: plaza, parroquia, mercado y restaurantes.', name_en: 'Huasca town center', note_en: 'Magic Town: main square, parish church, market and restaurants.' },
+  { name: 'Prismas Basálticos', lat: 20.2346, lng: -98.5641, note: 'Columnas de roca volcánica y cascadas. Abierto todos los días.', name_en: 'Basaltic Prisms', note_en: 'Volcanic rock columns and waterfalls. Open every day.' },
+  { name: 'Hacienda Santa María Regla', lat: 20.2383, lng: -98.5621, note: 'Hacienda minera del siglo XVIII con recorridos guiados.', note_en: '18th-century mining hacienda with guided tours.' },
+  { name: 'Hacienda San Miguel Regla', lat: 20.2189, lng: -98.5604, note: 'Hacienda histórica junto al lago, con restaurante.', note_en: 'Historic hacienda by the lake, with a restaurant.' },
+  { name: 'Bosque de las Truchas', lat: 20.217, lng: -98.5574, note: 'Pesca de trucha, lanchas y comida a la orilla del lago.', name_en: 'Bosque de las Truchas (trout forest)', note_en: 'Trout fishing, boats and lakeside food.' },
+  { name: 'Presa San Antonio', lat: 20.2282, lng: -98.5633, note: 'Presa rodeada de bosque, buena para caminar.', name_en: 'San Antonio dam', note_en: 'Dam surrounded by forest, nice for walks.' },
+  { name: 'Peña del Aire', lat: 20.2778, lng: -98.5176, note: 'Mirador sobre la barranca, tirolesa y columpio extremo.', note_en: 'Viewpoint over the canyon, zipline and extreme swing.' },
+  { name: 'Real del Monte', lat: 20.1405, lng: -98.6726, note: 'Pueblo Mágico minero, famoso por sus pastes.', note_en: 'Mining Magic Town, famous for its pastes (pasties).' },
+  { name: 'Peñas Cargadas', lat: 20.1148, lng: -98.6268, note: 'Rocas gigantes en equilibrio. Abre sábado y domingo.', name_en: 'Peñas Cargadas (balancing rocks)', note_en: 'Giant balancing rocks. Open Saturday and Sunday.' },
+  { name: 'Mineral del Chico', lat: 20.2157, lng: -98.7311, note: 'Pueblo Mágico en el bosque, con miradores y senderos.', note_en: 'Magic Town in the forest, with viewpoints and trails.' },
 ]
 
 // Hasta dónde se puede mover el mapa: de Mineral del Chico a Peña del Aire.

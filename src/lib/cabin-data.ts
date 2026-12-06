@@ -8,7 +8,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { HOME_CATALOG_TAG } from '@/lib/home-catalog'
 
 const PROPERTY_COLUMNS =
-  'id, host_id, name, slug, description, capacity, bedrooms, beds, bathrooms, pet_friendly, weekday_price_mxn, weekend_price_mxn, base_occupancy, extra_guest_fee_mxn, pet_fee_mxn, min_nights, max_nights, cancellation_policy, show_exact_location, google_maps_link, infants_count_toward_capacity, max_infants, max_children, booking_mode, for_sale, hide_calendar, admin_rating, lat, lng'
+  'id, host_id, name, slug, description, description_en, capacity, bedrooms, beds, bathrooms, pet_friendly, weekday_price_mxn, weekend_price_mxn, base_occupancy, extra_guest_fee_mxn, pet_fee_mxn, min_nights, max_nights, cancellation_policy, show_exact_location, google_maps_link, infants_count_toward_capacity, max_infants, max_children, booking_mode, for_sale, hide_calendar, admin_rating, lat, lng'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -30,7 +30,7 @@ async function loadCabin(idOrSlug: string, includeUnpublished = false) {
       .order('sort_order', { ascending: true }),
     supabase
       .from('property_amenities')
-      .select('description, amenities(label, category)')
+      .select('description, description_en, amenities(label, label_en, category)')
       .eq('property_id', property.id),
     supabase
       .from('property_beds')
@@ -55,7 +55,7 @@ export function getCabinPreviewData(idOrSlug: string) {
   return loadCabin(idOrSlug, true)
 }
 
-export const getCabinData = unstable_cache((idOrSlug: string) => loadCabin(idOrSlug), ['cabin-data-v3'], {
+export const getCabinData = unstable_cache((idOrSlug: string) => loadCabin(idOrSlug), ['cabin-data-v4'], {
   revalidate: 60,
   tags: [HOME_CATALOG_TAG],
 })

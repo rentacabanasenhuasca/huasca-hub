@@ -1,14 +1,16 @@
 // Ocasión especial y cumpleaños que el huésped puede indicar al reservar.
 
 export const OCCASIONS = [
-  { value: 'cumpleanos', label: 'Cumpleaños' },
-  { value: 'aniversario', label: 'Aniversario' },
-  { value: 'luna_de_miel', label: 'Luna de miel' },
-  { value: 'pedida', label: 'Pedida de mano' },
-  { value: 'otra', label: 'Otra celebración' },
+  { value: 'cumpleanos', label: 'Cumpleaños', label_en: 'Birthday' },
+  { value: 'aniversario', label: 'Aniversario', label_en: 'Anniversary' },
+  { value: 'luna_de_miel', label: 'Luna de miel', label_en: 'Honeymoon' },
+  { value: 'pedida', label: 'Pedida de mano', label_en: 'Marriage proposal' },
+  { value: 'otra', label: 'Otra celebración', label_en: 'Another celebration' },
 ] as const
 
 export type Occasion = (typeof OCCASIONS)[number]['value']
+
+export const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 export const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 

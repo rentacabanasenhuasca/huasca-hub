@@ -29,7 +29,7 @@ export type CartInput = {
   checkin: string
   checkout: string
   guests: { adults: number; children: number; infants: number; pets: number }
-  guestInfo: { name: string; email: string; phone: string; notes?: string; birthday?: string; occasion?: string }
+  guestInfo: { name: string; email: string; phone: string; notes?: string; birthday?: string; occasion?: string; lang?: 'es' | 'en' }
   addonSelections: { addonId: string; quantity: number }[]
   discountCode?: string | null
   quotedTotal: number
@@ -145,6 +145,7 @@ export async function saveCart(input: CartInput) {
     guest_notes: clip(input.guestInfo.notes, 1000) || null,
     guest_birthday: cleanBirthday(input.guestInfo.birthday),
     occasion: cleanOccasion(input.guestInfo.occasion),
+    lang: input.guestInfo.lang === 'en' ? 'en' : 'es',
     updated_at: new Date().toISOString(),
   }
 

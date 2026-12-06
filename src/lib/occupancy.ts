@@ -58,7 +58,14 @@ export function parseGuestsFromParams(params: {
   return { adults, children, infants, pets }
 }
 
-export function guestsSummary(guests: GuestCounts) {
+export function guestsSummary(guests: GuestCounts, lang: 'es' | 'en' = 'es') {
+  if (lang === 'en') {
+    const en = [`${guests.adults} ${guests.adults === 1 ? 'adult' : 'adults'}`]
+    if (guests.children > 0) en.push(`${guests.children} ${guests.children === 1 ? 'child' : 'children'}`)
+    if (guests.infants > 0) en.push(`${guests.infants} ${guests.infants === 1 ? 'infant' : 'infants'}`)
+    if (guests.pets > 0) en.push(`${guests.pets} ${guests.pets === 1 ? 'pet' : 'pets'}`)
+    return en.join(' · ')
+  }
   const parts = [`${guests.adults} ${guests.adults === 1 ? 'adulto' : 'adultos'}`]
   if (guests.children > 0) parts.push(`${guests.children} ${guests.children === 1 ? 'niño' : 'niños'}`)
   if (guests.infants > 0) parts.push(`${guests.infants} ${guests.infants === 1 ? 'infante' : 'infantes'}`)
