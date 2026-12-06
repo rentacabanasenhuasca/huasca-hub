@@ -50,6 +50,7 @@ function buildPropertyPayload(formData: FormData) {
   return {
     name: String(formData.get('name') || '').trim(),
     description: String(formData.get('description') || '').trim() || null,
+    description_en: String(formData.get('description_en') || '').trim() || null,
 
     capacity: num(formData, 'capacity') ?? 1,
     bedrooms: num(formData, 'bedrooms') ?? 1,

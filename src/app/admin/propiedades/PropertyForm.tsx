@@ -10,6 +10,7 @@ export type PropertyRecord = {
   id?: string
   name: string
   description: string | null
+  description_en?: string | null
   capacity: number
   bedrooms: number
   beds: number
@@ -272,6 +273,16 @@ export default function PropertyForm({
               rows={4}
               className={inputClass}
               placeholder="Describe la propiedad, el ambiente, qué la hace especial…"
+            />
+          </label>
+          <label className="sm:col-span-2">
+            <span className={labelClass}>Descripción en inglés (opcional)</span>
+            <textarea
+              name="description_en"
+              defaultValue={property?.description_en ?? ''}
+              rows={4}
+              className={inputClass}
+              placeholder="Se muestra en huascaretreats.com/en. Si la dejas vacía, ahí se muestra la descripción en español."
             />
           </label>
           <NumberField label="Capacidad (huéspedes)" name="capacity" defaultValue={property?.capacity ?? 2} min={1} />
