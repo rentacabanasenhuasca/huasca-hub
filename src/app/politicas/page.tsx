@@ -1,14 +1,23 @@
 import { LegalPageShell, Section, SubHeading, List } from '@/components/legal/LegalPageLayout'
+import { getLang } from '@/lib/i18n-server'
+import { langAlternates } from '@/lib/i18n'
+import PoliticasEn from './PoliticasEn'
 
-export const metadata = {
-  title: 'Políticas de reservación y cancelación',
-  description:
-    'Políticas de cancelaciones, cambios, reembolsos, garantía de reserva y uso del método de pago de Huasca Retreats.',
-  // Sin esto hereda canonical "/" del layout y Google la trata como copia de la portada.
-  alternates: { canonical: '/politicas' },
+export async function generateMetadata() {
+  const lang = await getLang()
+  return {
+    title: lang === 'en' ? 'Booking and cancellation policies' : 'Políticas de reservación y cancelación',
+    description:
+      lang === 'en'
+        ? 'Huasca Retreats policies on cancellations, changes, refunds, booking guarantee and use of your payment method.'
+        : 'Políticas de cancelaciones, cambios, reembolsos, garantía de reserva y uso del método de pago de Huasca Retreats.',
+    // Sin esto hereda canonical "/" del layout y Google la trata como copia de la portada.
+    alternates: langAlternates(lang, '/politicas'),
+  }
 }
 
-export default function PoliticasPage() {
+export default async function PoliticasPage() {
+  if ((await getLang()) === 'en') return <PoliticasEn />
   return (
     <LegalPageShell title="Políticas de Huasca Retreats" subtitle="Condiciones de reservación, cancelación y servicios adicionales.">
       <Section title="1. Cancelaciones y cambios">
