@@ -8,6 +8,8 @@ import SiteAnalytics from "@/components/SiteAnalytics";
 import NavigationProgress from "@/components/NavigationProgress";
 import { Suspense } from "react";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, CORE_KEYWORDS } from "@/lib/site";
+import { getLang } from "@/lib/i18n-server";
+import { LangProvider, LangSwitch } from "@/components/LangProvider";
 
 // Tipografía más bold y contemporánea que las fuentes de sistema que se
 // usaban antes (Georgia + sans del sistema). Fraunces en su corte más
@@ -82,17 +84,21 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // dominio, aquí es donde habría que resolver "cuál host" según el
   // dominio de la petición en vez de tomar siempre el primero.
   const sitePhone = await getSitePhone();
+  const lang = await getLang();
 
   return (
-    <html lang="es" className={`h-full antialiased ${fraunces.variable} ${plusJakarta.variable} ${bowlby.variable}`}>
+    <html lang={lang === "en" ? "en" : "es"} className={`h-full antialiased ${fraunces.variable} ${plusJakarta.variable} ${bowlby.variable}`}>
       <body className="min-h-full flex flex-col">
         <MetaPixel />
         <SiteAnalytics />
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
-        {children}
-        <WhatsAppFloatButton phone={sitePhone} />
+        <LangProvider lang={lang}>
+          <LangSwitch />
+          {children}
+          <WhatsAppFloatButton phone={sitePhone} />
+        </LangProvider>
       </body>
     </html>
   );

@@ -18,7 +18,10 @@ import type { Metadata } from 'next'
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from '@/lib/site'
 import { todayInMexicoStr } from '@/lib/dates'
 import { optimizedImage } from '@/lib/media'
-import { LANDINGS, GENERAL_FAQS } from '@/lib/seo-landings'
+import { LANDINGS } from '@/lib/seo-landings'
+import { generalFaqs, localizedLanding } from '@/lib/seo-landings-en'
+import { getLang } from '@/lib/i18n-server'
+import { tr, withLang, langAlternates, dateLocale } from '@/lib/i18n'
 
 // Cuántos días hacia adelante se muestran en el calendario de disponibilidad
 // de todas las propiedades, al pie de la página de inicio.
@@ -64,20 +67,32 @@ const FOUR_CLS = [
 ]
 
 // Tiempos aproximados en coche desde las cabañas.
-const NEARBY: [string, string][] = [
-  ['Centro de Huasca', '10 min'],
-  ['Prismas Basálticos', '15 min'],
-  ['Peña del Aire', '15 min'],
-  ['Hacienda Santa María Regla', '15 min'],
-  ['Real del Monte', '30 min'],
-  ['Ciudad de México', '2 h'],
+const NEARBY: [string, string, string][] = [
+  ['Centro de Huasca', 'Huasca town center', '10 min'],
+  ['Prismas Basálticos', 'Basaltic Prisms', '15 min'],
+  ['Peña del Aire', 'Peña del Aire', '15 min'],
+  ['Hacienda Santa María Regla', 'Hacienda Santa María Regla', '15 min'],
+  ['Real del Monte', 'Real del Monte', '30 min'],
+  ['Ciudad de México', 'Mexico City', '2 h'],
 ]
 
-export const metadata: Metadata = {
-  title: { absolute: `Cabañas en Huasca de Ocampo con jacuzzi, chimenea y glamping | ${SITE_NAME}` },
-  description:
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLang()
+  return {
+  title: {
+    absolute: tr(
+      lang,
+      `Cabañas en Huasca de Ocampo con jacuzzi, chimenea y glamping | ${SITE_NAME}`,
+      `Cabins in Huasca de Ocampo, Mexico with hot tub, fireplace & glamping | ${SITE_NAME}`
+    ),
+  },
+  description: tr(
+    lang,
     'Renta de cabañas en Huasca de Ocampo, Hidalgo, a 2 horas de la CDMX: jacuzzi privado, chimenea, techo de cristal y pet friendly. Reserva directo, sin comisiones.',
-  alternates: { canonical: '/' },
+    'Forest cabins in Huasca de Ocampo, Hidalgo, 2 hours from Mexico City: private hot tub, fireplace, glass roof and pet friendly. Book direct, no fees.'
+  ),
+  alternates: langAlternates(lang, '/'),
+  }
 }
 
 export default async function Home({
@@ -96,6 +111,11 @@ export default async function Home({
   }>
 }) {
   const sp = await searchParams
+  const lang = await getLang()
+  const t = (es: string, en: string) => tr(lang, es, en)
+  const L = (href: string) => withLang(lang, href)
+  const GENERAL_FAQS = generalFaqs(lang)
+  const landings = LANDINGS.map((l) => localizedLanding(lang, l))
   const { checkin, checkout } = sp
   const guests = parseGuestsFromParams(sp)
   const hasSearch = Boolean(checkin && checkout && checkout > checkin)
@@ -295,7 +315,7 @@ export default async function Home({
     makesOffer: typedProperties.map((p) => ({
       '@type': 'Offer',
       name: p.name,
-      url: `${SITE_URL}/cabanas/${p.slug}`,
+      url: `${SITE_URL}${L(`/cabanas/${p.slug}`)}`,
       priceCurrency: 'MXN',
       price: p.weekday_price_mxn,
     })),
@@ -321,7 +341,7 @@ export default async function Home({
     defaultGuests: guests,
     defaultJacuzzi: jacuzziOnly,
     defaultTipo: sp.tipo && TIER_PARAM[sp.tipo] ? sp.tipo : '',
-    action: `${HOME_PATH}#resultados`,
+    action: `${L(HOME_PATH)}#resultados`,
   }
 
   return (
@@ -342,35 +362,38 @@ export default async function Home({
 
         <header className="relative z-20">
           <div className="flex items-center justify-between gap-6 px-5 py-4 md:px-12 md:py-6">
-            <Link href="/" className="flex items-center gap-3">
+            <Link href={L('/')} className="flex items-center gap-3">
               <Image src="/logo.png" alt="Huasca Retreats" width={800} height={750} priority className="h-14 w-auto md:h-16" />
               <span className="font-poster hidden text-xl sm:block">Huasca Retreats</span>
             </Link>
-            <nav aria-label="Principal" className="hidden items-center gap-7 text-[15px] font-medium lg:flex">
-              <a href="#resultados" className="hover:underline underline-offset-8">Cabañas</a>
-              <a href="#calendario-disponibilidad" className="hover:underline underline-offset-8">Disponibilidad</a>
-              <a href="#cerca" className="hover:underline underline-offset-8">Qué hay cerca</a>
-              <a href="#mapa" className="hover:underline underline-offset-8">Mapa</a>
-              <Link href="/extras" className="hover:underline underline-offset-8">Extras</Link>
-              <Link href="/blog" className="hover:underline underline-offset-8">Blog</Link>
-              <a href="#preguntas" className="hover:underline underline-offset-8">Preguntas</a>
-              {saleCount > 0 && <Link href="/en-venta" className="hover:underline underline-offset-8">Casas en venta</Link>}
+            <nav aria-label={t('Principal', 'Main')} className="hidden items-center gap-7 text-[15px] font-medium lg:flex">
+              <a href="#resultados" className="hover:underline underline-offset-8">{t('Cabañas', 'Cabins')}</a>
+              <a href="#calendario-disponibilidad" className="hover:underline underline-offset-8">{t('Disponibilidad', 'Availability')}</a>
+              <a href="#cerca" className="hover:underline underline-offset-8">{t('Qué hay cerca', 'Nearby')}</a>
+              <a href="#mapa" className="hover:underline underline-offset-8">{t('Mapa', 'Map')}</a>
+              <Link href={L('/extras')} className="hover:underline underline-offset-8">Extras</Link>
+              <Link href={L('/blog')} className="hover:underline underline-offset-8">Blog</Link>
+              <a href="#preguntas" className="hover:underline underline-offset-8">{t('Preguntas', 'FAQ')}</a>
+              {saleCount > 0 && <Link href={L('/en-venta')} className="hover:underline underline-offset-8">{t('Casas en venta', 'Homes for sale')}</Link>}
             </nav>
             <a
               href="#buscar"
               className="rounded-md border-[1.5px] border-white/85 px-5 py-2.5 text-[15px] font-semibold transition hover:bg-white hover:text-navy-deep"
             >
-              Reservar
+              {t('Reservar', 'Book')}
             </a>
           </div>
         </header>
 
         <div className="relative z-10 px-5 pt-[18vh] pb-8 md:absolute md:inset-x-0 md:bottom-[170px] md:px-12 md:pt-0 md:pb-0">
           <h1 className="font-poster max-w-[12ch] text-[clamp(52px,7.6vw,116px)] leading-[0.95] drop-shadow-[0_2px_24px_rgba(0,0,0,0.3)]">
-            Despierta en el bosque
+            {t('Despierta en el bosque', 'Wake up in the forest')}
           </h1>
           <p className="mt-5 max-w-[30em] text-lg text-white/90 md:text-[19px]">
-            Cabañas privadas en Huasca de Ocampo, a dos horas de la Ciudad de México. Busca tus fechas y ve el precio total al instante.
+            {t(
+              'Cabañas privadas en Huasca de Ocampo, a dos horas de la Ciudad de México. Busca tus fechas y ve el precio total al instante.',
+              'Private cabins in Huasca de Ocampo, two hours from Mexico City. Search your dates and see the total price instantly.'
+            )}
           </p>
         </div>
 
@@ -382,7 +405,7 @@ export default async function Home({
             </defs>
             <circle cx="66" cy="66" r="64" fill="rgba(20,28,21,0.55)" />
             <text className="font-poster" fontSize="12.5" letterSpacing="3" fill="#fff">
-              <textPath href="#sello">Huasca de Ocampo · Hidalgo · Pueblo Mágico · </textPath>
+              <textPath href="#sello">{t('Huasca de Ocampo · Hidalgo · Pueblo Mágico · ', 'Huasca de Ocampo · Hidalgo · Magic Town · ')}</textPath>
             </text>
           </svg>
           <Image src="/logo.png" alt="" width={800} height={750} className="absolute left-1/2 top-1/2 h-14 w-auto -translate-x-1/2 -translate-y-1/2" />
@@ -396,12 +419,20 @@ export default async function Home({
       {/* Cuatro razones */}
       <section className="mx-auto max-w-[1240px] px-5 py-20 md:px-10 md:py-28">
         <div className="grid grid-cols-2 gap-y-10 lg:grid-cols-4">
-          {[
-            ['Fogata y jacuzzi', 'Asador y fogata en todas. Varias tienen jacuzzi privado o tina de madera al aire libre.'],
-            ['Techo de cristal', 'En las Glasshouse duermes viendo las copas de los pinos y, si está despejado, las estrellas.'],
-            ['Trae a tu perro', 'La mayoría son pet friendly, con terreno para que corra sin preocuparte.'],
-            ['Hasta 14 personas', 'Hay cabañas para dos y casas completas para la familia o el grupo de amigos.'],
-          ].map(([t, d], i) => (
+          {(lang === 'en'
+            ? [
+                ['Campfire & hot tub', 'Grill and firepit at every cabin. Several have a private hot tub or outdoor wooden tub.'],
+                ['Glass roof', 'In the Glasshouses you fall asleep looking at the pine tops and, on clear nights, the stars.'],
+                ['Bring your dog', 'Most are pet friendly, with room for your dog to run around.'],
+                ['Up to 14 guests', 'From cabins for two to whole houses for family or a group of friends.'],
+              ]
+            : [
+                ['Fogata y jacuzzi', 'Asador y fogata en todas. Varias tienen jacuzzi privado o tina de madera al aire libre.'],
+                ['Techo de cristal', 'En las Glasshouse duermes viendo las copas de los pinos y, si está despejado, las estrellas.'],
+                ['Trae a tu perro', 'La mayoría son pet friendly, con terreno para que corra sin preocuparte.'],
+                ['Hasta 14 personas', 'Hay cabañas para dos y casas completas para la familia o el grupo de amigos.'],
+              ]
+          ).map(([t, d], i) => (
             <div
               key={t}
               className={FOUR_CLS[i]}
@@ -416,14 +447,18 @@ export default async function Home({
       {/* Historia */}
       <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-24 md:grid-cols-2 md:gap-20 md:px-10 md:pb-32">
         <div>
-          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">Hecho para bajar el ritmo</h2>
+          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Hecho para bajar el ritmo', 'Made for slowing down')}</h2>
           <p className="mt-8 max-w-[34em] text-lg leading-[1.75] text-[#6f6d5c] md:text-[19px]">
-            Tomas el café en la terraza con la niebla todavía entre los árboles. Por la tarde visitas los Prismas
-            Basálticos o la Peña del Aire, y en la noche prendes la fogata y no hay más plan que ese.
+            {t(
+              'Tomas el café en la terraza con la niebla todavía entre los árboles. Por la tarde visitas los Prismas Basálticos o la Peña del Aire, y en la noche prendes la fogata y no hay más plan que ese.',
+              'Coffee on the terrace while the mist still hangs in the trees. In the afternoon you visit the Basaltic Prisms or Peña del Aire, and at night you light the campfire and that’s the whole plan.'
+            )}
           </p>
           <p className="mt-5 max-w-[34em] text-lg leading-[1.75] text-[#6f6d5c] md:text-[19px]">
-            Reservas directo con nosotros: sin comisiones de intermediarios, con el precio total desde el principio y
-            alguien que te contesta por WhatsApp.
+            {t(
+              'Reservas directo con nosotros: sin comisiones de intermediarios, con el precio total desde el principio y alguien que te contesta por WhatsApp.',
+              'You book directly with us: no middleman fees, the full price upfront and a real person answering you on WhatsApp.'
+            )}
           </p>
         </div>
         {storyPhoto && (
@@ -434,21 +469,21 @@ export default async function Home({
 
       <main id="resultados" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pb-24 md:px-10 md:pb-32">
         {!properties || properties.length === 0 ? (
-          <p className="text-stone text-sm">Todavía no hay cabañas publicadas.</p>
+          <p className="text-stone text-sm">{t('Todavía no hay cabañas publicadas.', 'No cabins published yet.')}</p>
         ) : (
           <>
             <div className="mb-10 flex flex-col gap-4 md:mb-12 md:flex-row md:items-end md:justify-between">
               <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">
-                {hasSearch ? 'Libres en tus fechas' : 'Nuestras cabañas'}
+                {hasSearch ? t('Libres en tus fechas', 'Available on your dates') : t('Nuestras cabañas', 'Our cabins')}
               </h2>
               {hasSearch ? (
                 <p className="text-[#6f6d5c]">
-                  {results.length} {results.length === 1 ? 'opción' : 'opciones'} · {nights.length}{' '}
-                  {nights.length === 1 ? 'noche' : 'noches'} · {guestsSummary(guests)}
+                  {results.length} {results.length === 1 ? t('opción', 'option') : t('opciones', 'options')} · {nights.length}{' '}
+                  {nights.length === 1 ? t('noche', 'night') : t('noches', 'nights')} · {guestsSummary(guests, lang)}
                 </p>
               ) : (
                 <p className="max-w-[26em] text-[#6f6d5c]">
-                  Elige tus fechas arriba y aquí verás cuáles están libres y el total exacto.
+                  {t('Elige tus fechas arriba y aquí verás cuáles están libres y el total exacto.', 'Pick your dates above to see which cabins are free and the exact total.')}
                 </p>
               )}
             </div>
@@ -468,7 +503,7 @@ export default async function Home({
                 query.set('pets', String(guests.pets))
 
                 return (
-                  <Link key={property.id} href={`/cabanas/${property.slug}?${query.toString()}`} className="group relative block">
+                  <Link key={property.id} href={L(`/cabanas/${property.slug}?${query.toString()}`)} className="group relative block">
                     <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[#e9e1d2]">
                       {coverByProperty.get(property.id) ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -479,46 +514,49 @@ export default async function Home({
                           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-xs text-stone">Sin foto</div>
+                        <div className="flex h-full w-full items-center justify-center text-xs text-stone">{t('Sin foto', 'No photo')}</div>
                       )}
-                      {property.for_sale && <ForSaleBadge className="top-3 left-3 w-16" />}
+                      {property.for_sale && <ForSaleBadge en={lang === 'en'} className="top-3 left-3 w-16" />}
                     </div>
                     <div className="mt-5 flex items-baseline justify-between gap-3">
                       <h3 className="font-poster text-2xl leading-none">{property.name}</h3>
                       {property.admin_rating ? (
-                        <span className="shrink-0 text-sm font-semibold" aria-label={`Calificación ${Number(property.admin_rating).toFixed(1)} de 5`}>
+                        <span className="shrink-0 text-sm font-semibold" aria-label={t(`Calificación ${Number(property.admin_rating).toFixed(1)} de 5`, `Rated ${Number(property.admin_rating).toFixed(1)} out of 5`)}>
                           <span className="text-gold">★</span> {Number(property.admin_rating).toFixed(1)}
                         </span>
                       ) : null}
                     </div>
                     <p className="mt-2 text-[15px] text-[#6f6d5c]">
-                      Hasta {property.capacity} huéspedes, {property.bedrooms} recámaras
-                      {property.pet_friendly ? ' · 🐾 Acepta mascotas' : ' · 🚫 Sin mascotas'}
+                      {t(`Hasta ${property.capacity} huéspedes, ${property.bedrooms} recámaras`, `Up to ${property.capacity} guests, ${property.bedrooms} ${property.bedrooms === 1 ? 'bedroom' : 'bedrooms'}`)}
+                      {property.pet_friendly ? t(' · 🐾 Acepta mascotas', ' · 🐾 Pets welcome') : t(' · 🚫 Sin mascotas', ' · 🚫 No pets')}
                     </p>
                     <p className="mt-3 font-semibold">
                       {!minNightsOk ? (
-                        <span className="text-[#a4512f]">Selecciona mínimo {minNightsRequired} noches</span>
+                        <span className="text-[#a4512f]">{t(`Selecciona mínimo ${minNightsRequired} noches`, `Minimum ${minNightsRequired} nights`)}</span>
                       ) : total != null ? (
                         <>
                           ${Math.round(total).toLocaleString('es-MX')} MXN{' '}
                           <span className="font-normal text-[#6f6d5c]">
-                            en total por {nights.length} {nights.length === 1 ? 'noche' : 'noches'}
+                            {t(
+                              `en total por ${nights.length} ${nights.length === 1 ? 'noche' : 'noches'}`,
+                              `total for ${nights.length} ${nights.length === 1 ? 'night' : 'nights'}`
+                            )}
                           </span>
                         </>
                       ) : (
                         <>
-                          Desde ${Number(property.weekday_price_mxn).toLocaleString('es-MX')} MXN{' '}
-                          <span className="font-normal text-[#6f6d5c]">por noche</span>
+                          {t('Desde', 'From')} ${Number(property.weekday_price_mxn).toLocaleString('es-MX')} MXN{' '}
+                          <span className="font-normal text-[#6f6d5c]">{t('por noche', 'per night')}</span>
                         </>
                       )}
                     </p>
                     {property.booking_mode === 'whatsapp' && (
                       <p className="mt-1.5 text-sm font-medium text-[#128C7E]">
                         {hasSearch && !property.hide_calendar
-                          ? 'Disponible en tus fechas, se reserva por WhatsApp'
+                          ? t('Disponible en tus fechas, se reserva por WhatsApp', 'Available on your dates, book via WhatsApp')
                           : hasSearch
-                            ? 'Consulta disponibilidad por WhatsApp'
-                            : 'Se reserva por WhatsApp'}
+                            ? t('Consulta disponibilidad por WhatsApp', 'Ask about availability on WhatsApp')
+                            : t('Se reserva por WhatsApp', 'Booked via WhatsApp')}
                       </p>
                     )}
                   </Link>
@@ -527,31 +565,38 @@ export default async function Home({
             </div>
             {hasSearch && results.length === 0 && (() => {
               const fmt = (d: string) =>
-                new Date(`${d}T12:00:00Z`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+                new Date(`${d}T12:00:00Z`).toLocaleDateString(dateLocale(lang), { day: 'numeric', month: 'long', timeZone: 'UTC' })
               const phoneDigits = (hostContact?.phone ?? '').replace(/\D/g, '')
               const waHref = phoneDigits
                 ? `https://wa.me/${phoneDigits.length === 10 ? `52${phoneDigits}` : phoneDigits}?text=${encodeURIComponent(
-                    `Hola, busqué cabaña del ${fmt(checkin!)} al ${fmt(checkout!)} para ${guestsSummary(guests)} y ya no aparece disponibilidad. ¿Me pueden ayudar con alguna opción?`
+                    t(
+                      `Hola, busqué cabaña del ${fmt(checkin!)} al ${fmt(checkout!)} para ${guestsSummary(guests)} y ya no aparece disponibilidad. ¿Me pueden ayudar con alguna opción?`,
+                      `Hi, I searched for a cabin from ${fmt(checkin!)} to ${fmt(checkout!)} for ${guestsSummary(guests, 'en')} and nothing is available. Can you help me find an option?`
+                    )
                   )}`
                 : null
               return (
                 <div className="rounded-lg bg-[#e9e1d2] px-6 py-10 text-center sm:px-10">
-                  <h3 className="font-poster text-3xl">Esas fechas ya están llenas</h3>
+                  <h3 className="font-poster text-3xl">{t('Esas fechas ya están llenas', 'Those dates are fully booked')}</h3>
                   <p className="mx-auto mt-4 max-w-xl leading-relaxed text-[#6f6d5c]">
-                    Del <span className="font-semibold text-navy-deep">{fmt(checkin!)}</span> al{' '}
-                    <span className="font-semibold text-navy-deep">{fmt(checkout!)}</span> ya no hay espacio
-                    {guests.adults + guests.children > 0 ? ` para ${guestsSummary(guests)}` : ''}. Prueba con otras
-                    fechas o escríbenos y te ayudamos a encontrar opción.
-                    {jacuzziOnly && ' También puedes quitar el filtro de jacuzzi para ver más cabañas.'}
+                    {t('Del', 'From')} <span className="font-semibold text-navy-deep">{fmt(checkin!)}</span> {t('al', 'to')}{' '}
+                    <span className="font-semibold text-navy-deep">{fmt(checkout!)}</span>{' '}
+                    {t('ya no hay espacio', 'there is nothing left')}
+                    {guests.adults + guests.children > 0 ? ` ${t('para', 'for')} ${guestsSummary(guests, lang)}` : ''}.{' '}
+                    {t(
+                      'Prueba con otras fechas o escríbenos y te ayudamos a encontrar opción.',
+                      'Try other dates or message us and we’ll help you find an option.'
+                    )}
+                    {jacuzziOnly && t(' También puedes quitar el filtro de jacuzzi para ver más cabañas.', ' You can also remove the hot tub filter to see more cabins.')}
                   </p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
                     {waHref && (
                       <a href={waHref} target="_blank" rel="noopener noreferrer" className="rounded-md bg-[#25D366] px-5 py-3 text-sm font-semibold text-white hover:opacity-90">
-                        Escríbenos por WhatsApp
+                        {t('Escríbenos por WhatsApp', 'Message us on WhatsApp')}
                       </a>
                     )}
                     <a href="#calendario-disponibilidad" className="rounded-md border-[1.5px] border-navy-deep px-5 py-3 text-sm font-semibold hover:bg-navy-deep hover:text-cream">
-                      Ver fechas libres
+                      {t('Ver fechas libres', 'See open dates')}
                     </a>
                   </div>
                 </div>
@@ -565,8 +610,8 @@ export default async function Home({
       {mosaic.every(Boolean) && (
         <section aria-labelledby="dia">
           <div className="bg-navy-deep px-5 py-24 text-center md:py-28">
-            <h2 id="dia" className="font-poster text-[clamp(44px,5.5vw,72px)] leading-[0.95] text-gold">Un día en Huasca</h2>
-            <p className="mt-5 text-lg text-[#e9e1d2]/85 md:text-[19px]">Niebla en la mañana, fogata en la noche.</p>
+            <h2 id="dia" className="font-poster text-[clamp(44px,5.5vw,72px)] leading-[0.95] text-gold">{t('Un día en Huasca', 'A day in Huasca')}</h2>
+            <p className="mt-5 text-lg text-[#e9e1d2]/85 md:text-[19px]">{t('Niebla en la mañana, fogata en la noche.', 'Mist in the morning, campfire at night.')}</p>
           </div>
           <div className="grid bg-navy-deep md:grid-cols-2">
             <div className="grid min-w-0">
@@ -588,8 +633,8 @@ export default async function Home({
       {properties && properties.length > 0 && (
         <section id="calendario-disponibilidad" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 py-24 md:px-10 md:py-32">
           <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">Fechas libres</h2>
-            <p className="max-w-[26em] text-[#6f6d5c]">Lo oscuro ya está reservado. Toca una cabaña para ver su calendario completo.</p>
+            <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Fechas libres', 'Open dates')}</h2>
+            <p className="max-w-[26em] text-[#6f6d5c]">{t('Lo oscuro ya está reservado. Toca una cabaña para ver su calendario completo.', 'Dark days are already booked. Tap a cabin to see its full calendar.')}</p>
           </div>
           <div className="rounded-lg border border-[#e6e0d3] bg-white p-4 sm:p-6">
             <PublicAvailabilityGrid
@@ -612,24 +657,27 @@ export default async function Home({
       <section id="cerca" className="scroll-mt-24 bg-[#e9e1d2] py-24 md:py-28">
         <div className="mx-auto grid max-w-[1240px] gap-12 px-5 md:grid-cols-[1fr_1.1fr] md:gap-20 md:px-10">
           <div>
-            <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">Qué hay cerca</h2>
+            <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Qué hay cerca', 'What’s nearby')}</h2>
             <p className="mt-7 max-w-[28em] text-lg text-[#6f6d5c] md:text-[19px]">
-              Huasca fue el primer Pueblo Mágico de México. Todo esto te queda en coche desde la cabaña.
+              {t(
+                'Huasca fue el primer Pueblo Mágico de México. Todo esto te queda en coche desde la cabaña.',
+                'Huasca was Mexico’s first Pueblo Mágico (Magic Town). All of this is a short drive from your cabin.'
+              )}
             </p>
             {qhSlug && (
-              <Link href={`/${qhSlug}`} className="mt-8 inline-block rounded-md border-[1.5px] border-navy-deep px-6 py-3 font-semibold hover:bg-navy-deep hover:text-cream">
-                Qué hacer en Huasca
+              <Link href={L(`/${qhSlug}`)} className="mt-8 inline-block rounded-md border-[1.5px] border-navy-deep px-6 py-3 font-semibold hover:bg-navy-deep hover:text-cream">
+                {t('Qué hacer en Huasca', 'Things to do in Huasca')}
               </Link>
             )}
           </div>
           <ul>
-            {NEARBY.map(([place, time]) => (
+            {NEARBY.map(([place, placeEn, time]) => (
               <li key={place} className="flex justify-between gap-5 border-b border-[#cfc5b0] py-[18px] text-lg">
-                <span>{place}</span>
+                <span>{t(place, placeEn)}</span>
                 <span className="whitespace-nowrap font-semibold">{time}</span>
               </li>
             ))}
-            <li className="pt-4 text-sm text-[#6f6d5c]">Tiempos aproximados en coche.</li>
+            <li className="pt-4 text-sm text-[#6f6d5c]">{t('Tiempos aproximados en coche.', 'Approximate driving times.')}</li>
           </ul>
         </div>
       </section>
@@ -637,9 +685,12 @@ export default async function Home({
       {/* Mapa de cabañas y lugares */}
       {mapCabins.length > 0 && (
         <section id="mapa" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-24 md:px-10 md:pt-32">
-          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">Encuentra tu cabaña en el mapa</h2>
+          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Encuentra tu cabaña en el mapa', 'Find your cabin on the map')}</h2>
           <p className="mt-5 mb-10 max-w-[36em] text-lg text-[#6f6d5c] md:text-[19px]">
-            Todas nuestras cabañas están a unos minutos del centro de Huasca. Busca la tuya y mira qué te queda cerca, de los Prismas a Mineral del Chico.
+            {t(
+              'Todas nuestras cabañas están a unos minutos del centro de Huasca. Busca la tuya y mira qué te queda cerca, de los Prismas a Mineral del Chico.',
+              'All our cabins are a few minutes from downtown Huasca. Find yours and see what’s nearby, from the Prisms to Mineral del Chico.'
+            )}
           </p>
           <HuascaMap cabins={mapCabins} />
         </section>
@@ -647,21 +698,21 @@ export default async function Home({
 
       {saleCount > 0 && (
         <section className="mx-auto max-w-[1240px] px-5 pt-24 md:px-10 md:pt-32">
-          <Link href="/en-venta" className="group grid overflow-hidden rounded-lg bg-navy-deep text-[#f8f6f1] md:grid-cols-[1fr_1.1fr]">
+          <Link href={L('/en-venta')} className="group grid overflow-hidden rounded-lg bg-navy-deep text-[#f8f6f1] md:grid-cols-[1fr_1.1fr]">
             <div className="flex flex-col justify-center p-8 md:p-14">
-              <h2 className="font-poster text-[clamp(34px,3.6vw,46px)] leading-[0.95]">¿Buscas comprar casa en Huasca?</h2>
+              <h2 className="font-poster text-[clamp(34px,3.6vw,46px)] leading-[0.95]">{t('¿Buscas comprar casa en Huasca?', 'Looking to buy a home in Huasca?')}</h2>
               <p className="mt-5 max-w-[26em] text-[#f8f6f1]/80">
                 {saleCount === 1
-                  ? 'Tenemos una casa en venta en el Pueblo Mágico. Conoce fotos, precio y todos los detalles.'
-                  : `Tenemos ${saleCount} casas en venta en el Pueblo Mágico. Conoce fotos, precios y todos los detalles.`}
+                  ? t('Tenemos una casa en venta en el Pueblo Mágico. Conoce fotos, precio y todos los detalles.', 'We have a home for sale in the Magic Town. See photos, price and all the details.')
+                  : t(`Tenemos ${saleCount} casas en venta en el Pueblo Mágico. Conoce fotos, precios y todos los detalles.`, `We have ${saleCount} homes for sale in the Magic Town. See photos, prices and all the details.`)}
               </p>
               <span className="mt-7 inline-block w-fit rounded-md bg-gold px-6 py-3 font-semibold text-navy-deep group-hover:bg-gold-light">
-                Ver casas en venta
+                {t('Ver casas en venta', 'See homes for sale')}
               </span>
             </div>
             {saleCover?.url && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={optimizedImage(saleCover.url, 1080)} alt="Casa en venta en Huasca de Ocampo" loading="lazy" className="h-64 w-full object-cover md:h-full md:min-h-[360px]" />
+              <img src={optimizedImage(saleCover.url, 1080)} alt={t('Casa en venta en Huasca de Ocampo', 'Home for sale in Huasca de Ocampo')} loading="lazy" className="h-64 w-full object-cover md:h-full md:min-h-[360px]" />
             )}
           </Link>
         </section>
@@ -670,22 +721,23 @@ export default async function Home({
       {/* Texto para buscadores + preguntas frecuentes */}
       <section id="preguntas" className="mx-auto grid max-w-[1240px] scroll-mt-24 gap-12 px-5 py-24 md:grid-cols-[1fr_1.4fr] md:gap-20 md:px-10 md:py-32">
         <div>
-          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">Antes de reservar</h2>
-          <h3 className="mt-8 text-lg font-semibold">Hospedaje en Huasca de Ocampo, a 2 horas de la CDMX</h3>
+          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Antes de reservar', 'Before you book')}</h2>
+          <h3 className="mt-8 text-lg font-semibold">{t('Hospedaje en Huasca de Ocampo, a 2 horas de la CDMX', 'Lodging in Huasca de Ocampo, 2 hours from Mexico City')}</h3>
           <p className="mt-3 max-w-[30em] leading-relaxed text-[#6f6d5c]">
-            Huasca Retreats es renta directa de cabañas en Huasca de Ocampo, Hidalgo, el primer Pueblo Mágico de
-            México. Nuestras cabañas están en el bosque, con privacidad, fogata y asador; algunas tienen jacuzzi
-            privado, chimenea o techo de cristal para dormir viendo las estrellas.
+            {t(
+              'Huasca Retreats es renta directa de cabañas en Huasca de Ocampo, Hidalgo, el primer Pueblo Mágico de México. Nuestras cabañas están en el bosque, con privacidad, fogata y asador; algunas tienen jacuzzi privado, chimenea o techo de cristal para dormir viendo las estrellas.',
+              'Huasca Retreats rents cabins directly in Huasca de Ocampo, Hidalgo, Mexico’s first Pueblo Mágico. Our cabins are in the forest, private, with a firepit and grill; some have a private hot tub, a fireplace or a glass roof to sleep under the stars.'
+            )}
           </p>
           <p className="mt-3 max-w-[30em] leading-relaxed text-[#6f6d5c]">
-            Hay opciones para parejas, familias y grupos de hasta 14 personas, y la mayoría son pet friendly. Desde
-            aquí visitas los Prismas Basálticos, la Peña del Aire, el Bosque de las Truchas y las haciendas de Santa
-            María Regla y San Miguel Regla. Reservas directo con nosotros: ves el precio total al instante y pagas en
-            línea, sin comisiones de intermediarios.
+            {t(
+              'Hay opciones para parejas, familias y grupos de hasta 14 personas, y la mayoría son pet friendly. Desde aquí visitas los Prismas Basálticos, la Peña del Aire, el Bosque de las Truchas y las haciendas de Santa María Regla y San Miguel Regla. Reservas directo con nosotros: ves el precio total al instante y pagas en línea, sin comisiones de intermediarios.',
+              'There are options for couples, families and groups of up to 14 people, and most are pet friendly. From here you can visit the Basaltic Prisms, Peña del Aire, the Bosque de las Truchas and the Santa María Regla and San Miguel Regla haciendas. You book directly with us: see the total price instantly and pay online, with no middleman fees.'
+            )}
           </p>
           <div className="mt-7 flex flex-wrap gap-2.5">
-            {LANDINGS.map((l) => (
-              <Link key={l.slug} href={`/${l.slug}`} className="rounded-full border border-[#d6cdbb] px-4 py-2 text-sm font-medium hover:border-navy-deep">
+            {landings.map((l) => (
+              <Link key={l.slug} href={L(`/${l.slug}`)} className="rounded-full border border-[#d6cdbb] px-4 py-2 text-sm font-medium hover:border-navy-deep">
                 {l.label}
               </Link>
             ))}
@@ -712,10 +764,10 @@ export default async function Home({
         )}
         <div className="absolute inset-0 bg-[rgba(12,18,13,0.45)]" />
         <div className="relative flex min-h-[520px] flex-col items-center justify-center gap-6 px-6 py-24 text-center md:min-h-[620px]">
-          <h2 className="font-poster text-[clamp(52px,8vw,120px)] leading-[0.95]">Quédate unos días</h2>
-          <p className="text-lg text-white/90 md:text-[19px]">Elige tus fechas y ve el total al instante.</p>
+          <h2 className="font-poster text-[clamp(52px,8vw,120px)] leading-[0.95]">{t('Quédate unos días', 'Stay a few days')}</h2>
+          <p className="text-lg text-white/90 md:text-[19px]">{t('Elige tus fechas y ve el total al instante.', 'Pick your dates and see the total instantly.')}</p>
           <a href="#buscar" className="rounded-md bg-gold px-8 py-4 text-[17px] font-semibold text-navy-deep hover:bg-gold-light">
-            Buscar fechas
+            {t('Buscar fechas', 'Search dates')}
           </a>
         </div>
       </section>
