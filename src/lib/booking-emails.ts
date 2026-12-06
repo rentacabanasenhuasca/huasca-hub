@@ -11,6 +11,8 @@ import { LOGO_CID, LOGO_PNG_BASE64 } from '@/lib/email-logo'
 import { EMAIL_PLACEHOLDERS } from '@/lib/email-placeholders'
 import { whatsappDigits } from '@/lib/sale-listings'
 import { birthdayLabel, occasionLabel } from '@/lib/occasions'
+import { createHash } from 'crypto'
+import { GUEST_EMAIL_BODY_EN, GUEST_EMAIL_SUBJECT_EN } from '@/lib/email-templates-en'
 
 // Se re-exporta desde aquí para no romper nada que ya importara
 // EMAIL_PLACEHOLDERS de este archivo — pero el dato real vive en
@@ -130,15 +132,15 @@ function escapeHtmlText(t: string) {
 }
 
 /** Bloque HTML (sin saltos de párrafo) con las indicaciones y el botón de Maps. */
-function arrivalBlockHtml(instructions: string, mapsLink: string) {
+function arrivalBlockHtml(instructions: string, mapsLink: string, en = false) {
   if (!instructions && !mapsLink) return ''
   const text = escapeHtmlText(instructions.trim()).replace(/\r?\n/g, '<br />')
   const safeLink = /^https:\/\//i.test(mapsLink) ? escapeHtmlText(mapsLink) : ''
   return (
-    `<strong>📍 Cómo llegar</strong><br />` +
+    `<strong>📍 ${en ? 'How to get there' : 'Cómo llegar'}</strong><br />` +
     (text ? `${text}<br />` : '') +
     (safeLink
-      ? `<br /><a href="${safeLink}" style="display:inline-block;background:#1f2a1d;color:#f3ede0;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;">Abrir ubicación en Google Maps</a>`
+      ? `<br /><a href="${safeLink}" style="display:inline-block;background:#1f2a1d;color:#f3ede0;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;">${en ? 'Open location in Google Maps' : 'Abrir ubicación en Google Maps'}</a>`
       : '')
   )
 }
@@ -172,7 +174,7 @@ export async function sendBookingEmails(
     .from('bookings')
     .select(
       `id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, check_in, check_out, adults, children, infants,
-       pets, total_price_mxn, payment_provider, partner_id, partner_payout_mxn,
+       pets, total_price_mxn, payment_provider, partner_id, partner_payout_mxn, lang,
        partners ( name, email, phone, bank_name, bank_clabe ),
        properties ( id, name, host_id, arrival_instructions, google_maps_link, hosts ( name, email, phone ) )`
     )
@@ -282,6 +284,20 @@ export async function sendBookingEmails(
     (property as { google_maps_link?: string | null }).google_maps_link ?? ''
   )
   const bodyData = { ...data, guest_whatsapp_button: whatsappButton, arrival_block: arrivalBlock }
+  // Huésped que reservó desde el sitio en inglés: su correo va en inglés
+  // (ver src/lib/email-templates-en.ts); los del administrador, en español.
+  const guestEn = (booking as { lang?: string | null }).lang === 'en'
+  const bodyDataEn = {
+    ...bodyData,
+    addons: (bookingAddons ?? []).length ? addonsText : 'None',
+    total: `$${Number(booking.total_price_mxn ?? 0).toLocaleString('en-US')} MXN`,
+    pets: booking.pets ? 'Yes' : 'No',
+    arrival_block: arrivalBlockHtml(
+      (property as { arrival_instructions?: string | null }).arrival_instructions ?? '',
+      (property as { google_maps_link?: string | null }).google_maps_link ?? '',
+      true
+    ),
+  }
 
   // templateIds: si se manda, restringe el envío a solo esos correos (ej.
   // una reserva manual donde el host eligió a mano cuáles mandar) — si no
@@ -318,15 +334,20 @@ export async function sendBookingEmails(
       continue
     }
 
+    const englishBody =
+      guestEn && template.recipient_type === 'guest'
+        ? GUEST_EMAIL_BODY_EN[createHash('md5').update(template.body).digest('hex')]
+        : undefined
+    const tpl = englishBody ? { ...template, body: englishBody } : template
     const result = await sendEmail({
       to: recipients,
-      subject: renderSubject(template.subject, data),
+      subject: renderSubject(englishBody ? GUEST_EMAIL_SUBJECT_EN : template.subject, data),
       html: wrapBrandedEmail(
         renderBodyHtml(
-          template.recipient_type === 'admin' && adminPartnerNote
-            ? `${withWhatsappButton(template, whatsappButton).trimEnd()}\n\n${adminPartnerNote}`
-            : withArrivalBlock({ ...template, body: withWhatsappButton(template, whatsappButton) }, arrivalBlock),
-          bodyData
+          tpl.recipient_type === 'admin' && adminPartnerNote
+            ? `${withWhatsappButton(tpl, whatsappButton).trimEnd()}\n\n${adminPartnerNote}`
+            : withArrivalBlock({ ...tpl, body: withWhatsappButton(tpl, whatsappButton) }, arrivalBlock),
+          englishBody ? bodyDataEn : bodyData
         )
       ),
       attachments: [

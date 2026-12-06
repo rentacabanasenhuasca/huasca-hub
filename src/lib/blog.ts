@@ -1,3 +1,4 @@
+import { BLOG_EN } from './blog-en'
 import { unstable_cache } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -41,11 +42,20 @@ export async function getPostBySlug(slug: string) {
   return posts.find((p) => p.slug === slug) ?? null
 }
 
-export function formatPostDate(iso: string) {
-  return new Date(iso).toLocaleDateString('es-MX', {
+export function formatPostDate(iso: string, lang: 'es' | 'en' = 'es') {
+  return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-MX', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'America/Mexico_City',
   })
+}
+
+/** La guía en el idioma pedido: en inglés usa la traducción si existe. */
+export function localizePost<T extends { slug: string; title: string; description: string; content_md: string }>(
+  post: T,
+  lang: 'es' | 'en'
+): T & { translated: boolean } {
+  const en = lang === 'en' ? BLOG_EN[post.slug] : undefined
+  return en ? { ...post, ...en, translated: true } : { ...post, translated: false }
 }
