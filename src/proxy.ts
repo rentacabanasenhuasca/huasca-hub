@@ -75,7 +75,9 @@ export async function proxy(request: NextRequest) {
     const headers = new Headers(request.headers)
     headers.set(LANG_HEADER, 'en')
     const res = NextResponse.rewrite(url, { request: { headers } })
-    if (request.cookies.get(LANG_COOKIE)?.value !== 'en') {
+    // Solo al abrir la página (no en prefetch ni llamadas internas, que
+    // pueden llegar tarde y pisar a quien acaba de cambiar a español).
+    if (request.cookies.get(LANG_COOKIE)?.value !== 'en' && request.headers.get('sec-fetch-dest') === 'document') {
       res.cookies.set(LANG_COOKIE, 'en', { path: '/', maxAge: year, sameSite: 'lax' })
     }
     return res
