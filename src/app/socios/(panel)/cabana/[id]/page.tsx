@@ -49,6 +49,9 @@ export default async function EditarCabanaPage({
           <Link href={`/socios/cabana/${id}/calendario`} className="rounded-lg border border-stone/25 bg-white px-3 py-1.5 text-xs text-navy-deep hover:border-gold">
             Bloquear / abrir fechas
           </Link>
+          <Link href={`/socios/precios?c=${id}`} className="rounded-lg border border-stone/25 bg-white px-3 py-1.5 text-xs text-navy-deep hover:border-gold">
+            Precios por fecha
+          </Link>
           <StateButtons propertyId={id} state={property.partner_state as string} />
         </div>
       </div>
