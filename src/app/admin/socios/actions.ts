@@ -71,8 +71,26 @@ export async function setPartnerPricing(
   }
 
   const today = todayInMexicoStr()
+  // Precios por fecha que puso el socio: mismo margen nuevo.
+  const { data: datePrices } = await service
+    .from('price_overrides')
+    .select('date, partner_price_mxn')
+    .eq('property_id', propertyId)
+    .gte('date', today)
+    .not('partner_price_mxn', 'is', null)
+  if (datePrices && datePrices.length > 0) {
+    await service.from('price_overrides').upsert(
+      datePrices.map((d) => ({
+        property_id: propertyId,
+        date: d.date,
+        partner_price_mxn: Number(d.partner_price_mxn),
+        price_mxn: guestPrice(Number(d.partner_price_mxn), markup),
+      })),
+      { onConflict: 'property_id,date' }
+    )
+  }
   const end = new Date(`${today}T00:00:00Z`)
-  end.setUTCDate(end.getUTCDate() + 400)
+  end.setUTCDate(end.getUTCDate() + 450)
   await recomputeCalendarRange(service, [propertyId], today, end.toISOString().slice(0, 10))
   revalidatePath('/admin/socios')
   revalidatePath('/')
