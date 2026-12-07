@@ -502,7 +502,7 @@ export async function setPriceOverride(selections: Selection[], priceMxn: number
   const byProperty = groupByProperty(selections)
 
   if (priceMxn != null) {
-    const rows = selections.map((s) => ({ property_id: s.propertyId, date: s.date, price_mxn: priceMxn }))
+    const rows = selections.map((s) => ({ property_id: s.propertyId, date: s.date, price_mxn: priceMxn, partner_price_mxn: null }))
     const { error } = await supabase.from('price_overrides').upsert(rows, { onConflict: 'property_id,date' })
     if (error) return { error: `No se pudo guardar: ${error.message}` }
   } else {
