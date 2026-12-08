@@ -378,8 +378,8 @@ export default async function CabanaPage({
           forSale={Boolean(property.for_sale)}
         />
 
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
-          <div>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-10">
+          <div className="lg:col-start-1 lg:row-start-1">
             <h1 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{property.name}</h1>
             {property.admin_rating ? (
               <p className="mt-3 text-[15px] font-semibold">
@@ -418,32 +418,15 @@ export default async function CabanaPage({
               </div>
             )}
 
-            {description && (
-              <p className="mt-8 max-w-[38em] whitespace-pre-line text-lg leading-[1.75] text-[#4f4d40]">
-                {description}
-              </p>
-            )}
+          </div>
 
-            {amenityGroups.size > 0 && (
-              <div className="mt-14">
-                <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Qué hay aquí', 'What this place offers')}</h2>
-                <ul className="grid gap-x-10 sm:grid-cols-2">
-                  {[...amenityGroups.values()].flat().map((label, i) => (
-                    <li key={i} className="border-b border-[#ddd6c8] py-3 text-[15px]">
-                      {label}
-                    </li>
-                  ))}
-                  <li className={`border-b border-[#ddd6c8] py-3 text-[15px] font-semibold ${property.pet_friendly ? 'text-[#2f5a2a]' : 'text-burnt-orange'}`}>
-                    {property.pet_friendly ? t('🐾 Se aceptan mascotas', '🐾 Pets welcome') : t('🚫 No se aceptan mascotas', '🚫 No pets allowed')}
-                  </li>
-                </ul>
-              </div>
-            )}
-
+          {/* En celular: título → cuadro de fechas y precio → calendario →
+              descripción. En computadora el cuadro va a la derecha (fijo). */}
+          <div className="lg:col-start-1 lg:row-start-2">
             {/* Todas las cabañas muestran su disponibilidad sincronizada,
                 incluidas las que se reservan por WhatsApp. */}
             {!hideCalendar && (
-            <div id="disponibilidad" className="mt-14 scroll-mt-24">
+            <div id="disponibilidad" className="scroll-mt-24">
               <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Fechas libres', 'Open dates')}</h2>
               {whatsappOnly && (
                 <p className="-mt-2 mb-4 text-[15px] text-[#6f6d5c]">
@@ -462,6 +445,29 @@ export default async function CabanaPage({
                 </Suspense>
               </div>
             </div>
+            )}
+
+
+            {description && (
+              <p className="mt-10 max-w-[38em] whitespace-pre-line text-lg leading-[1.75] text-[#4f4d40]">
+                {description}
+              </p>
+            )}
+
+            {amenityGroups.size > 0 && (
+              <div className="mt-14">
+                <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Qué hay aquí', 'What this place offers')}</h2>
+                <ul className="grid gap-x-10 sm:grid-cols-2">
+                  {[...amenityGroups.values()].flat().map((label, i) => (
+                    <li key={i} className="border-b border-[#ddd6c8] py-3 text-[15px]">
+                      {label}
+                    </li>
+                  ))}
+                  <li className={`border-b border-[#ddd6c8] py-3 text-[15px] font-semibold ${property.pet_friendly ? 'text-[#2f5a2a]' : 'text-burnt-orange'}`}>
+                    {property.pet_friendly ? t('🐾 Se aceptan mascotas', '🐾 Pets welcome') : t('🚫 No se aceptan mascotas', '🚫 No pets allowed')}
+                  </li>
+                </ul>
+              </div>
             )}
 
             {property.lat != null && property.lng != null && (
@@ -506,7 +512,7 @@ export default async function CabanaPage({
             </div>
           </div>
 
-          <div id="reservar" className="h-fit scroll-mt-24 rounded-lg border border-[#e6e0d3] bg-white p-5 sm:p-7 lg:sticky lg:top-24">
+          <div id="reservar" className="h-fit scroll-mt-24 rounded-lg border border-[#e6e0d3] bg-white p-5 sm:p-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24">
             {whatsappOnly && (
               <div className="mb-4">
                 <p className="text-navy-deep">
@@ -516,6 +522,14 @@ export default async function CabanaPage({
                 </p>
                 <p className="text-xs text-stone mt-1">{t('Esta cabaña se reserva directo por WhatsApp: pon tus fechas y pregúntanos por disponibilidad.', 'This cabin is booked directly via WhatsApp: add your dates and ask us about availability.')}</p>
               </div>
+            )}
+            {!whatsappOnly && !hasSearch && (
+              <p className="mb-4 text-navy-deep">
+                <span className="text-sm text-stone">{t('Desde ', 'From ')}</span>
+                <span className="text-xl font-semibold">${Math.round(Number(property.weekday_price_mxn)).toLocaleString('es-MX')}</span>
+                <span className="text-sm text-stone">{t(' MXN por noche', ' MXN per night')}</span>
+                <span className="mt-1 block text-xs text-stone">{t('Elige tus fechas para ver el precio total.', 'Pick your dates to see the total price.')}</span>
+              </p>
             )}
             <form method="get" className="space-y-3">
               <DateRangePicker
