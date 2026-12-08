@@ -378,7 +378,7 @@ export default async function CabanaPage({
           forSale={Boolean(property.for_sale)}
         />
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-10">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_auto_1fr] lg:gap-x-16 lg:gap-y-10">
           <div className="lg:col-start-1 lg:row-start-1">
             <h1 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{property.name}</h1>
             {property.admin_rating ? (
@@ -420,36 +420,9 @@ export default async function CabanaPage({
 
           </div>
 
-          {/* En celular: título → cuadro de fechas y precio → calendario →
-              descripción. En computadora el cuadro va a la derecha (fijo). */}
-          <div className="lg:col-start-1 lg:row-start-2">
-            {/* Todas las cabañas muestran su disponibilidad sincronizada,
-                incluidas las que se reservan por WhatsApp. */}
-            {!hideCalendar && (
-            <div id="disponibilidad" className="scroll-mt-24">
-              <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Fechas libres', 'Open dates')}</h2>
-              {whatsappOnly && (
-                <p className="-mt-2 mb-4 text-[15px] text-[#6f6d5c]">
-                  {t('Elige tus fechas libres en el calendario y te confirmamos por WhatsApp.', 'Pick open dates on the calendar and we’ll confirm on WhatsApp.')}
-                </p>
-              )}
-              <div className="rounded-lg border border-[#e6e0d3] bg-white p-4 sm:p-6">
-                <Suspense fallback={null}>
-                  <CabinAvailabilityCalendar
-                    blockedDates={(availabilityBlocked ?? []).map((b) => b.date)}
-                    today={availabilityStart}
-                    windowEnd={availabilityEnd}
-                    checkin={hasSearch ? checkin : undefined}
-                    checkout={hasSearch ? checkout : undefined}
-                  />
-                </Suspense>
-              </div>
-            </div>
-            )}
-
-
+          <div className="lg:col-start-1 lg:row-start-3">
             {description && (
-              <p className="mt-10 max-w-[38em] whitespace-pre-line text-lg leading-[1.75] text-[#4f4d40]">
+              <p className="max-w-[38em] whitespace-pre-line text-lg leading-[1.75] text-[#4f4d40]">
                 {description}
               </p>
             )}
@@ -512,7 +485,36 @@ export default async function CabanaPage({
             </div>
           </div>
 
-          <div id="reservar" className="h-fit scroll-mt-24 rounded-lg border border-[#e6e0d3] bg-white p-5 sm:p-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24">
+          {/* En celular: título → calendario → cuadro de fechas, huéspedes y
+              reservar → descripción. En computadora el cuadro va a la
+              derecha (fijo) y el calendario queda debajo del título. */}
+          {!hideCalendar && (
+          <div className="lg:col-start-1 lg:row-start-2">
+            {/* Todas las cabañas muestran su disponibilidad sincronizada,
+                incluidas las que se reservan por WhatsApp. */}
+            <div id="disponibilidad" className="scroll-mt-24">
+              <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Fechas libres', 'Open dates')}</h2>
+              {whatsappOnly && (
+                <p className="-mt-2 mb-4 text-[15px] text-[#6f6d5c]">
+                  {t('Elige tus fechas libres en el calendario y te confirmamos por WhatsApp.', 'Pick open dates on the calendar and we’ll confirm on WhatsApp.')}
+                </p>
+              )}
+              <div className="rounded-lg border border-[#e6e0d3] bg-white p-4 sm:p-6">
+                <Suspense fallback={null}>
+                  <CabinAvailabilityCalendar
+                    blockedDates={(availabilityBlocked ?? []).map((b) => b.date)}
+                    today={availabilityStart}
+                    windowEnd={availabilityEnd}
+                    checkin={hasSearch ? checkin : undefined}
+                    checkout={hasSearch ? checkout : undefined}
+                  />
+                </Suspense>
+              </div>
+            </div>
+          </div>
+          )}
+
+          <div id="reservar" className="h-fit scroll-mt-24 rounded-lg border border-[#e6e0d3] bg-white p-5 sm:p-7 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:sticky lg:top-24">
             {whatsappOnly && (
               <div className="mb-4">
                 <p className="text-navy-deep">
