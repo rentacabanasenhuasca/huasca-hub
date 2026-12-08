@@ -469,7 +469,10 @@ export default async function CabanaPage({
               </p>
             )}
             <form method="get" className="space-y-3">
+              {/* key: al elegir fechas en el calendario de "Fechas libres" la
+                  URL cambia y este cuadro se vuelve a crear con las nuevas. */}
               <DateRangePicker
+                key={`${checkin ?? ''}|${checkout ?? ''}`}
                 defaultCheckin={checkin}
                 defaultCheckout={checkout}
                 blockedDates={hideCalendar ? [] : (availabilityBlocked ?? []).map((b) => b.date)}
