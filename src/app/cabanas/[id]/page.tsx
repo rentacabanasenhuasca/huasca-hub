@@ -420,71 +420,6 @@ export default async function CabanaPage({
 
           </div>
 
-          <div className="lg:col-start-1 lg:row-start-3">
-            {description && (
-              <p className="max-w-[38em] whitespace-pre-line text-lg leading-[1.75] text-[#4f4d40]">
-                {description}
-              </p>
-            )}
-
-            {amenityGroups.size > 0 && (
-              <div className="mt-14">
-                <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Qué hay aquí', 'What this place offers')}</h2>
-                <ul className="grid gap-x-10 sm:grid-cols-2">
-                  {[...amenityGroups.values()].flat().map((label, i) => (
-                    <li key={i} className="border-b border-[#ddd6c8] py-3 text-[15px]">
-                      {label}
-                    </li>
-                  ))}
-                  <li className={`border-b border-[#ddd6c8] py-3 text-[15px] font-semibold ${property.pet_friendly ? 'text-[#2f5a2a]' : 'text-burnt-orange'}`}>
-                    {property.pet_friendly ? t('🐾 Se aceptan mascotas', '🐾 Pets welcome') : t('🚫 No se aceptan mascotas', '🚫 No pets allowed')}
-                  </li>
-                </ul>
-              </div>
-            )}
-
-            {property.lat != null && property.lng != null && (
-              <div id="ubicacion" className="mt-14 scroll-mt-24">
-                <h2 className="font-poster mb-3 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Dónde está', 'Where it is')}</h2>
-                <p className="mb-5 text-[15px] text-[#6f6d5c]">
-                  {t('A unos minutos del centro de Huasca. Toca los puntos del mapa para ver qué hay cerca.', 'A few minutes from downtown Huasca. Tap the map points to see what’s nearby.')}{' '}
-                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${property.lat},${property.lng}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
-                    {t('Cómo llegar en Google Maps', 'Directions in Google Maps')}
-                  </a>
-                </p>
-                <HuascaMap cabins={mapCabins} focusSlug={property.slug} height={380} />
-              </div>
-            )}
-
-            <div className="mt-14 space-y-1.5 border-t border-[#ddd6c8] pt-8 text-[15px] text-[#6f6d5c]">
-              <p>
-                {t(
-                  `Estancia mínima: ${property.min_nights} noche(s)${property.max_nights ? ` · máxima ${property.max_nights}` : ''}`,
-                  `Minimum stay: ${property.min_nights} ${property.min_nights === 1 ? 'night' : 'nights'}${property.max_nights ? ` · maximum ${property.max_nights}` : ''}`
-                )}
-              </p>
-              <p>
-                {t('Política de cancelación:', 'Cancellation policy:')}{' '}
-                {property.cancellation_policy === 'flexible'
-                  ? 'flexible'
-                  : property.cancellation_policy === 'estricta'
-                    ? t('estricta', 'strict')
-                    : t('moderada', 'moderate')}{' '}
-                <Link href={L('/politicas')} className="underline underline-offset-2">{t('Ver políticas', 'See policies')}</Link>
-              </p>
-              {property.max_children != null && (
-                <p>{t(`Máximo ${property.max_children} niños (desde 3 años, cuentan como huésped).`, `Maximum ${property.max_children} children (ages 3+, they count as guests).`)}</p>
-              )}
-              {property.google_maps_link && (
-                <p>
-                  <a href={property.google_maps_link} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
-                    {t('Ver ubicación en Google Maps', 'See location in Google Maps')}
-                  </a>
-                </p>
-              )}
-            </div>
-          </div>
-
           {/* En celular: título → calendario → cuadro de fechas, huéspedes y
               reservar → descripción. En computadora el cuadro va a la
               derecha (fijo) y el calendario queda debajo del título. */}
@@ -638,6 +573,72 @@ export default async function CabanaPage({
               )}
             </div>
           </div>
+
+          <div className="lg:col-start-1 lg:row-start-3">
+            {description && (
+              <p className="max-w-[38em] whitespace-pre-line text-lg leading-[1.75] text-[#4f4d40]">
+                {description}
+              </p>
+            )}
+
+            {amenityGroups.size > 0 && (
+              <div className="mt-14">
+                <h2 className="font-poster mb-6 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Qué hay aquí', 'What this place offers')}</h2>
+                <ul className="grid gap-x-10 sm:grid-cols-2">
+                  {[...amenityGroups.values()].flat().map((label, i) => (
+                    <li key={i} className="border-b border-[#ddd6c8] py-3 text-[15px]">
+                      {label}
+                    </li>
+                  ))}
+                  <li className={`border-b border-[#ddd6c8] py-3 text-[15px] font-semibold ${property.pet_friendly ? 'text-[#2f5a2a]' : 'text-burnt-orange'}`}>
+                    {property.pet_friendly ? t('🐾 Se aceptan mascotas', '🐾 Pets welcome') : t('🚫 No se aceptan mascotas', '🚫 No pets allowed')}
+                  </li>
+                </ul>
+              </div>
+            )}
+
+            {property.lat != null && property.lng != null && (
+              <div id="ubicacion" className="mt-14 scroll-mt-24">
+                <h2 className="font-poster mb-3 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Dónde está', 'Where it is')}</h2>
+                <p className="mb-5 text-[15px] text-[#6f6d5c]">
+                  {t('A unos minutos del centro de Huasca. Toca los puntos del mapa para ver qué hay cerca.', 'A few minutes from downtown Huasca. Tap the map points to see what’s nearby.')}{' '}
+                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${property.lat},${property.lng}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
+                    {t('Cómo llegar en Google Maps', 'Directions in Google Maps')}
+                  </a>
+                </p>
+                <HuascaMap cabins={mapCabins} focusSlug={property.slug} height={380} />
+              </div>
+            )}
+
+            <div className="mt-14 space-y-1.5 border-t border-[#ddd6c8] pt-8 text-[15px] text-[#6f6d5c]">
+              <p>
+                {t(
+                  `Estancia mínima: ${property.min_nights} noche(s)${property.max_nights ? ` · máxima ${property.max_nights}` : ''}`,
+                  `Minimum stay: ${property.min_nights} ${property.min_nights === 1 ? 'night' : 'nights'}${property.max_nights ? ` · maximum ${property.max_nights}` : ''}`
+                )}
+              </p>
+              <p>
+                {t('Política de cancelación:', 'Cancellation policy:')}{' '}
+                {property.cancellation_policy === 'flexible'
+                  ? 'flexible'
+                  : property.cancellation_policy === 'estricta'
+                    ? t('estricta', 'strict')
+                    : t('moderada', 'moderate')}{' '}
+                <Link href={L('/politicas')} className="underline underline-offset-2">{t('Ver políticas', 'See policies')}</Link>
+              </p>
+              {property.max_children != null && (
+                <p>{t(`Máximo ${property.max_children} niños (desde 3 años, cuentan como huésped).`, `Maximum ${property.max_children} children (ages 3+, they count as guests).`)}</p>
+              )}
+              {property.google_maps_link && (
+                <p>
+                  <a href={property.google_maps_link} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
+                    {t('Ver ubicación en Google Maps', 'See location in Google Maps')}
+                  </a>
+                </p>
+              )}
+            </div>
+          </div>
+
         </div>
 
         <section className="mt-20">
