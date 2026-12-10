@@ -14,6 +14,7 @@ import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { isUuid } from '@/lib/is-uuid'
 import { currentTeamOwner, ownerColumn, type TeamOwner } from '@/lib/team'
+import { PARTNER_STAFF_PERMS } from '@/lib/partners'
 
 type Result = { error: string | null; ok?: boolean }
 
@@ -25,6 +26,8 @@ function readPermissions(owner: TeamOwner, formData: FormData) {
     can_block_dates: owner.perms.can_block_dates && formData.get('can_block_dates') === 'on',
     can_view_bookings: viewBookings,
     can_view_guest_contact: viewBookings && owner.perms.can_view_guest_contact && formData.get('can_view_guest_contact') === 'on',
+    // Partes del panel del socio (solo un socio las puede dar).
+    ...Object.fromEntries(PARTNER_STAFF_PERMS.map((k) => [k, owner.kind === 'partner' && owner.perms[k] && formData.get(k) === 'on'])),
   }
 }
 

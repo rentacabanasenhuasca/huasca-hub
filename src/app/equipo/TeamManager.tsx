@@ -18,6 +18,11 @@ const PERMISSIONS: { key: keyof Perms; label: string; help: string }[] = [
   { key: 'can_block_dates', label: 'Bloquear y desbloquear fechas', help: 'Y anotar los datos del huésped de reservas por fuera.' },
   { key: 'can_view_bookings', label: 'Ver reservas del sitio', help: 'Fechas y nombre del huésped de las reservas hechas en huascaretreats.com.' },
   { key: 'can_view_guest_contact', label: 'Ver teléfono y correo del huésped', help: 'Solo aplica si puede ver reservas.' },
+  { key: 'can_edit_prices', label: 'Cambiar precios y mínimo de noches', help: 'Precios por fecha y mínimo de noches de sus cabañas.' },
+  { key: 'can_edit_property', label: 'Editar datos de la cabaña', help: 'Fotos, descripción, amenidades y reglas. Los cambios los revisa Huasca Retreats.' },
+  { key: 'can_manage_addons', label: 'Manejar extras', help: 'Agregar o editar tus extras (los revisa Huasca Retreats).' },
+  { key: 'can_add_booking_extras', label: 'Agregar extras a una reserva', help: 'Le manda al huésped un link para pagarlos con tarjeta.' },
+  { key: 'can_view_payouts', label: 'Ver lo que recibes', help: 'Los montos que se te pagan por cada reserva.' },
 ]
 
 const LOGIN_URL = 'https://huascaretreats.com/equipo'
@@ -80,7 +85,10 @@ function Fields({
               </span>
             </label>
           ))}
-          <p className="text-xs text-stone">Siempre puede ver el calendario (qué días están libres u ocupados).</p>
+          <p className="text-xs text-stone">
+            Siempre puede ver el calendario (qué días están libres u ocupados). Nunca ve tus datos bancarios ni puede dar acceso a otras
+            personas.
+          </p>
         </div>
       </fieldset>
     </div>

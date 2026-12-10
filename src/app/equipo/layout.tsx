@@ -14,6 +14,10 @@ export default async function EquipoLayout({ children }: { children: React.React
   const staff = await requireStaff()
   // Solo quien recibió el acceso del anfitrión puede, a su vez, dar acceso.
   const canManageTeam = staff.can_manage_team && !staff.created_by_staff_id && !staff.created_by_partner_id
+  // Personal de un socio con permisos de su panel (precios, extras…).
+  const partnerPanel =
+    Boolean(staff.created_by_partner_id) &&
+    Boolean(staff.can_edit_prices || staff.can_edit_property || staff.can_manage_addons || staff.can_view_payouts || staff.can_add_booking_extras)
 
   return (
     <div className="min-h-screen bg-cream">
@@ -27,6 +31,9 @@ export default async function EquipoLayout({ children }: { children: React.React
             <Link href="/equipo" className="hover:text-gold-light">Calendario</Link>
             {canManageTeam && (
               <Link href="/equipo/mi-equipo" className="hover:text-gold-light">Mi equipo</Link>
+            )}
+            {partnerPanel && (
+              <Link href="/socios" className="hover:text-gold-light">Panel del socio</Link>
             )}
             <form action={signOut}>
               <button className="text-stone hover:text-burnt-orange transition">Salir</button>
