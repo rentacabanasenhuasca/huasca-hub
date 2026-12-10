@@ -141,7 +141,7 @@ export async function getBookingDetails(bookingId: string) {
   // Extras que el huésped contrató junto con la reserva (leña, kits, etc.).
   const { data: addons } = await supabase
     .from('booking_addons')
-    .select('name, quantity, unit_price_mxn, subtotal_mxn, answers')
+    .select('name, quantity, unit_price_mxn, subtotal_mxn, answers, partner_id, partner_unit_price_mxn, partners(name)')
     .eq('booking_id', bookingId)
     .order('created_at')
 
@@ -166,6 +166,11 @@ export async function getBookingDetails(bookingId: string) {
         quantity: Number(a.quantity),
         unit_price_mxn: Number(a.unit_price_mxn),
         subtotal_mxn: Number(a.subtotal_mxn),
+        // Quién lo da: el socio (su propio extra) o Huasca Retreats.
+        provider_partner: a.partner_id
+          ? ((Array.isArray(a.partners) ? a.partners[0]?.name : (a.partners as { name: string } | null)?.name) ?? 'Socio')
+          : null,
+        partner_total_mxn: a.partner_unit_price_mxn != null ? Number(a.partner_unit_price_mxn) * Number(a.quantity) : null,
       })),
     },
   }

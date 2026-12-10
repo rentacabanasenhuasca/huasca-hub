@@ -108,7 +108,15 @@ type BookingDetails = {
   discount_amount_mxn?: number | string | null
   coupon_type?: string | null
   coupon_value?: number | null
-  addons?: { name: string; quantity: number; unit_price_mxn: number; subtotal_mxn: number; answers?: { label: string; value: string }[] | null }[]
+  addons?: {
+    name: string
+    quantity: number
+    unit_price_mxn: number
+    subtotal_mxn: number
+    answers?: { label: string; value: string }[] | null
+    provider_partner?: string | null
+    partner_total_mxn?: number | null
+  }[]
 }
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('es-MX')}`
@@ -359,6 +367,14 @@ function BookingInfo({ booking: b }: { booking: BookingDetails }) {
                   </span>
                   <span className="tabular-nums">{money(a.subtotal_mxn)}</span>
                 </div>
+                {a.provider_partner ? (
+                  <p className="text-xs font-medium text-navy-deep">
+                    🤝 Lo da el socio: {a.provider_partner}
+                    {a.partner_total_mxn != null && <span className="font-normal text-stone"> · recibe {money(a.partner_total_mxn)} (sin comisión)</span>}
+                  </p>
+                ) : (
+                  <p className="text-xs text-stone">🏡 Lo da Huasca Retreats</p>
+                )}
                 {(a.answers ?? []).length > 0 && (
                   <ul className="mt-0.5 mb-1 space-y-0.5 pl-3 text-xs text-stone">
                     {(a.answers ?? []).map((ans, j) => (
