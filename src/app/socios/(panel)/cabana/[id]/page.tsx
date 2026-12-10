@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { requirePartner, partnerProperty } from '@/lib/partners'
+import { requirePartnerAccess, accessProperty } from '@/lib/partners'
 import { createServiceClient } from '@/lib/supabase/service'
 import { SITE_URL } from '@/lib/site'
 import { partnerAddIcal, partnerDeleteIcal, savePartnerProperty } from '../../../actions'
@@ -18,10 +18,12 @@ export default async function EditarCabanaPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ enviada?: string }>
 }) {
-  const partner = await requirePartner()
+  const access = await requirePartnerAccess('can_edit_property')
+  const { partner } = access
+  const isOwner = !access.staff
   const { id } = await params
   const { enviada } = await searchParams
-  const property = await partnerProperty(partner.id, id)
+  const property = await accessProperty(access, id)
   if (!property) notFound()
 
   const service = createServiceClient()
@@ -36,7 +38,7 @@ export default async function EditarCabanaPage({
 
   return (
     <div className="space-y-5">
-      <Link href="/socios" className="text-xs text-stone hover:text-navy-deep">← Mis cabañas</Link>
+      <Link href="/socios" className="text-xs text-stone hover:text-navy-deep">← Inicio</Link>
       {enviada && (
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800">
           ¡Listo! Recibimos tu cabaña. La revisamos y te avisamos por correo cuando quede publicada. Mientras, conecta tu calendario abajo y
@@ -46,16 +48,21 @@ export default async function EditarCabanaPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-navy-deep">{property.name}</h1>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/socios/cabana/${id}/calendario`} className="rounded-lg border border-stone/25 bg-white px-3 py-1.5 text-xs text-navy-deep hover:border-gold">
-            Bloquear / abrir fechas
-          </Link>
-          <Link href={`/socios/precios?c=${id}`} className="rounded-lg border border-stone/25 bg-white px-3 py-1.5 text-xs text-navy-deep hover:border-gold">
-            Precios por fecha
-          </Link>
-          <StateButtons propertyId={id} state={property.partner_state as string} />
+          {isOwner && (
+            <Link href={`/socios/cabana/${id}/calendario`} className="rounded-lg border border-stone/25 bg-white px-3 py-1.5 text-xs text-navy-deep hover:border-gold">
+              Bloquear / abrir fechas
+            </Link>
+          )}
+          {(isOwner || access.staff?.perms.can_edit_prices) && (
+            <Link href={`/socios/precios?c=${id}`} className="rounded-lg border border-stone/25 bg-white px-3 py-1.5 text-xs text-navy-deep hover:border-gold">
+              Precios por fecha
+            </Link>
+          )}
+          {isOwner && <StateButtons propertyId={id} state={property.partner_state as string} />}
         </div>
       </div>
 
+      {isOwner && (
       <IcalPanel
         propertyId={id}
         exportUrl={`${SITE_URL}/api/ical/${id}`}
@@ -69,6 +76,7 @@ export default async function EditarCabanaPage({
         addAction={partnerAddIcal.bind(null, id)}
         deleteAction={partnerDeleteIcal}
       />
+      )}
 
       <PartnerPropertyForm
         action={savePartnerProperty.bind(null, id)}
