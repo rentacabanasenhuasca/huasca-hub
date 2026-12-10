@@ -36,7 +36,7 @@ export default async function ReservarPage({
   const { data: property } = await supabase
     .from('properties')
     .select(
-      'id, host_id, name, slug, capacity, base_occupancy, max_children, max_infants, infants_count_toward_capacity, pet_friendly, weekday_price_mxn, weekend_price_mxn, extra_guest_fee_mxn, pet_fee_mxn, min_nights, booking_mode'
+      'id, host_id, name, slug, capacity, base_occupancy, max_children, max_infants, infants_count_toward_capacity, pet_friendly, weekday_price_mxn, weekend_price_mxn, extra_guest_fee_mxn, pet_fee_mxn, min_nights, booking_mode, partner_id'
     )
     .eq(isUuid(id) ? 'id' : 'slug', id)
     .eq('status', 'published')
@@ -54,7 +54,7 @@ export default async function ReservarPage({
 
   const { data: allAddons } = await supabase
     .from('addons')
-    .select('id, name, name_en, description, description_en, price_mxn, unit, max_quantity, min_quantity, photo_url, questions, notice, notice_en')
+    .select('id, name, name_en, description, description_en, price_mxn, unit, max_quantity, min_quantity, photo_url, questions, notice, notice_en, partner_id')
     .eq('host_id', property.host_id)
     .eq('active', true)
     .order('sort_order', { ascending: true })
@@ -80,10 +80,13 @@ export default async function ReservarPage({
     !checkin || !addonsAvailableFor(checkin)
       ? []
       : (allAddons ?? []).filter((a) => {
+          // Cabañas de socios: solo los extras de ese socio (los de Huasca
+          // Retreats no se ofrecen ahí). Cabañas propias: solo los de Huasca.
+          if ((a.partner_id ?? null) !== (property.partner_id ?? null)) return false
           const allowed = restrictedTo.get(a.id)
           return !allowed || allowed.has(property.id)
         })
-  ).map(({ name_en, description_en, notice_en, ...a }) => ({
+  ).map(({ name_en, description_en, notice_en, partner_id: _partner, ...a }) => ({
     ...a,
     // En inglés: textos traducidos (si los hay). Las respuestas a las
     // preguntas se guardan igual (valor de la opción), solo cambia la etiqueta.
