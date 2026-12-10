@@ -89,10 +89,12 @@ export default function ExtrasManager({
                           <span className="ml-1 rounded-full bg-gold/20 px-2 py-0.5 text-[11px] text-navy-deep">Por revisar</span>
                         )}
                       </p>
-                      {addon.partner_id && (
+                      {addon.partner_id ? (
                         <p className="text-xs font-medium text-navy-deep">
-                          🤝 Socio: {addon.partner_name ?? '—'} · su precio ${Number(addon.partner_price_mxn ?? 0).toLocaleString('es-MX')}
+                          🤝 Lo da el socio: {addon.partner_name ?? '—'} · su precio ${Number(addon.partner_price_mxn ?? 0).toLocaleString('es-MX')} (se le paga completo)
                         </p>
+                      ) : (
+                        <p className="text-xs text-stone">🏡 Lo da Huasca Retreats</p>
                       )}
                       <p className="text-xs text-stone">
                         ${Number(addon.price_mxn).toLocaleString('es-MX')} MXN
