@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requirePartner, PARTNER_FEE_PCT } from '@/lib/partners'
+import { requirePartnerAccess, canSeeProperty, PARTNER_FEE_PCT } from '@/lib/partners'
 import { createServiceClient } from '@/lib/supabase/service'
 import { todayInMexicoStr } from '@/lib/dates'
 import { isWeekendNight } from '@/lib/calendar'
@@ -18,7 +18,8 @@ function addDays(date: string, days: number) {
 
 // Precios por noche y mínimo de noches por fecha, para cada cabaña del socio.
 export default async function SocioPreciosPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
-  const partner = await requirePartner()
+  const access = await requirePartnerAccess('can_edit_prices')
+  const { partner } = access
   const { c } = await searchParams
   const service = createServiceClient()
   const { data: properties } = await service
@@ -28,7 +29,7 @@ export default async function SocioPreciosPage({ searchParams }: { searchParams:
     .neq('partner_state', 'removed')
     .order('name')
 
-  const list = properties ?? []
+  const list = (properties ?? []).filter((p) => canSeeProperty(access, p.id as string))
   if (list.length === 0) {
     return (
       <div className="rounded-2xl border border-stone/15 bg-white p-6 text-center text-sm text-stone">
