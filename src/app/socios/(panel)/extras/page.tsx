@@ -1,11 +1,11 @@
-import { requirePartner, mxn, PARTNER_FEE_PCT } from '@/lib/partners'
+import { requirePartnerAccess, mxn, PARTNER_FEE_PCT } from '@/lib/partners'
 import { createServiceClient } from '@/lib/supabase/service'
 import PartnerExtras from './PartnerExtras'
 
 export const dynamic = 'force-dynamic'
 
 export default async function SociosExtrasPage() {
-  const partner = await requirePartner()
+  const { partner } = await requirePartnerAccess('can_manage_addons')
   const service = createServiceClient()
 
   const [{ data: addons }, { data: cabins }] = await Promise.all([
