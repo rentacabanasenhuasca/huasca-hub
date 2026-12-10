@@ -79,17 +79,20 @@ export async function resolveAddons(
   const ids = [...new Set(selections.map((s) => s.addonId).filter(Boolean))]
   if (ids.length === 0) return { items: [], total: 0, missing: [] }
 
-  const [{ data: addons }, { data: restrictions }] = await Promise.all([
+  const [{ data: addons }, { data: restrictions }, { data: prop }] = await Promise.all([
     supabase
       .from('addons')
-      .select('id, name, price_mxn, unit, max_quantity, min_quantity, questions')
+      .select('id, name, price_mxn, unit, max_quantity, min_quantity, questions, partner_id')
       .eq('host_id', hostId)
       .eq('active', true)
       .in('id', ids),
     // Si un addon tiene filas aquí, solo aplica a esas propiedades — si no
     // tiene ninguna, aplica a todas (mismo criterio que en el checkout).
     supabase.from('addon_properties').select('addon_id, property_id').in('addon_id', ids),
+    supabase.from('properties').select('partner_id').eq('id', propertyId).maybeSingle(),
   ])
+  // Cabaña de socio → solo extras de ese socio; cabaña propia → solo de Huasca.
+  const propPartner = (prop?.partner_id as string | null | undefined) ?? null
 
   const restrictedTo = new Map<string, Set<string>>()
   for (const r of restrictions ?? []) {
@@ -103,6 +106,7 @@ export async function resolveAddons(
       // esta cabaña — si el addon está restringido a ciertas propiedades y
       // esta no es una de ellas, se ignora como si no existiera.
       .filter((a) => {
+        if (((a.partner_id as string | null) ?? null) !== propPartner) return false
         const allowed = restrictedTo.get(a.id)
         return !allowed || allowed.has(propertyId)
       })
