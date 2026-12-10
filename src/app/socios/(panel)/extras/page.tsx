@@ -44,19 +44,19 @@ export default async function SociosExtrasPage() {
       <h1 className="text-xl font-semibold text-navy-deep">Mis extras</h1>
       <p className="mt-1 text-sm text-stone">
         Ofrece cosas adicionales que el huésped puede agregar al reservar: kit de bienvenida, desayuno, decoración,
-        leña, masaje… Tú pones tu precio y recibes ese precio menos tu comisión de {feePct}%, junto con el pago de la
+        leña, masaje… Tú pones tu precio y lo recibes completo (a los extras no se les cobra comisión), junto con el pago de la
         reserva. Tú te encargas de tenerlo listo para la llegada del huésped.
       </p>
       <p className="mt-2 text-xs text-stone">
         Cada extra nuevo lo revisamos antes de publicarlo. Solo se ofrece en reservas hechas con al menos 2 días de
-        anticipación, para que te dé tiempo de prepararlo. Ejemplo: si tu precio es {mxn(1000)}, recibes {mxn(1000 * (1 - feePct / 100))}.
+        anticipación, para que te dé tiempo de prepararlo. Ejemplo: si tu precio es {mxn(1000)}, recibes {mxn(1000)}. También puedes agregar extras a una reserva ya hecha desde Inicio → Reservas → “+ Agregar extra”.
       </p>
       {(cabins ?? []).length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-stone/30 bg-white p-8 text-center text-sm text-stone">
           Primero registra una cabaña; después puedes agregarle extras.
         </div>
       ) : (
-        <PartnerExtras addons={list} cabins={(cabins ?? []).map((c) => ({ id: c.id, name: c.name }))} feePct={feePct} />
+        <PartnerExtras addons={list} cabins={(cabins ?? []).map((c) => ({ id: c.id, name: c.name }))} feePct={0} />
       )}
     </div>
   )
