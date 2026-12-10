@@ -6,7 +6,7 @@
 // huésped (el socio nunca ve ese precio). Lo que se le paga sale de su precio
 // de cada noche (ver trigger set_partner_payout + price_overrides.partner_price_mxn).
 import { revalidatePath } from 'next/cache'
-import { requirePartner, partnerProperty, guestPrice, PARTNER_MARKUP_PCT } from '@/lib/partners'
+import { requirePartnerAccess, accessProperty, guestPrice, PARTNER_MARKUP_PCT } from '@/lib/partners'
 import { createServiceClient } from '@/lib/supabase/service'
 import { recomputeCalendarRange, isWeekendNight } from '@/lib/calendar'
 import { todayInMexicoStr } from '@/lib/dates'
@@ -28,8 +28,8 @@ export async function partnerSetPricing(
   price: PriceChange,
   min: MinChange
 ): Promise<Result> {
-  const partner = await requirePartner()
-  const property = await partnerProperty(partner.id, propertyId)
+  const access = await requirePartnerAccess('can_edit_prices')
+  const property = await accessProperty(access, propertyId)
   if (!property) return { error: 'Esa cabaña no es tuya.' }
   if (property.partner_state === 'removed') return { error: 'Esta cabaña fue quitada de la plataforma.' }
 
@@ -94,8 +94,8 @@ export async function partnerSetPricing(
 // Mínimo de noches según el día de llegada (ej. viernes y sábado = 2). Los
 // días vacíos usan el mínimo general de la cabaña.
 export async function partnerSetMinNightsByDay(propertyId: string, byDay: Record<string, number | null>): Promise<Result> {
-  const partner = await requirePartner()
-  const property = await partnerProperty(partner.id, propertyId)
+  const access = await requirePartnerAccess('can_edit_prices')
+  const property = await accessProperty(access, propertyId)
   if (!property) return { error: 'Esa cabaña no es tuya.' }
 
   const clean: Record<string, number> = {}

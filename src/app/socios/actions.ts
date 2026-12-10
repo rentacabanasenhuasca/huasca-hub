@@ -16,6 +16,8 @@ import {
   notifyAdmin,
   partnerProperty,
   requirePartner,
+  requirePartnerAccess,
+  canSeeProperty,
   validateClabe,
 } from '@/lib/partners'
 import { generateUniqueSlug } from '@/lib/slug'
@@ -132,7 +134,10 @@ export async function savePartnerBank(_prev: Result, formData: FormData): Promis
 
 // ---- Cabaña ------------------------------------------------------------------
 export async function savePartnerProperty(propertyId: string | null, _prev: Result, formData: FormData): Promise<Result> {
-  const partner = await requirePartner()
+  const access = await requirePartnerAccess('can_edit_property')
+  const { partner } = access
+  // El personal del socio solo edita cabañas que ya existen y que tiene asignadas.
+  if (access.staff && (!propertyId || !canSeeProperty(access, propertyId))) return { error: 'No tienes permiso para esta cabaña.' }
   const service = createServiceClient()
 
   const name = String(formData.get('name') || '').trim()

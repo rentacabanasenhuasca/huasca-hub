@@ -8,7 +8,7 @@
 // administrador lo revisa y lo muestra en /admin/extras.
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
-import { PARTNER_MARKUP_PCT, escapeHtml, guestPrice, notifyAdmin, requirePartner } from '@/lib/partners'
+import { PARTNER_MARKUP_PCT, escapeHtml, guestPrice, notifyAdmin, requirePartnerAccess } from '@/lib/partners'
 import { SITE_URL } from '@/lib/site'
 
 type Result = { error: string | null; ok?: boolean }
@@ -24,7 +24,7 @@ async function partnerCabins(partnerId: string) {
 }
 
 export async function savePartnerAddon(addonId: string | null, _prev: Result, formData: FormData): Promise<Result> {
-  const partner = await requirePartner()
+  const { partner } = await requirePartnerAccess('can_manage_addons')
   const service = createServiceClient()
 
   const name = String(formData.get('name') || '').trim().slice(0, 80)
@@ -116,7 +116,7 @@ export async function savePartnerAddon(addonId: string | null, _prev: Result, fo
 }
 
 export async function setPartnerAddonActive(addonId: string, active: boolean) {
-  const partner = await requirePartner()
+  const { partner } = await requirePartnerAccess('can_manage_addons')
   const service = createServiceClient()
   const { data } = await service.from('addons').select('id, name, review_state').eq('id', addonId).eq('partner_id', partner.id).maybeSingle()
   if (!data) return
@@ -128,7 +128,7 @@ export async function setPartnerAddonActive(addonId: string, active: boolean) {
 }
 
 export async function deletePartnerAddon(addonId: string) {
-  const partner = await requirePartner()
+  const { partner } = await requirePartnerAccess('can_manage_addons')
   const service = createServiceClient()
   await service.from('addons').delete().eq('id', addonId).eq('partner_id', partner.id)
   revalidatePath('/socios/extras')
