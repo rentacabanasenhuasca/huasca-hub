@@ -66,6 +66,11 @@ export function langAlternates(lang: Lang, path: string) {
 // disponibilidad) → inglés, para el sitio en inglés.
 const ERRORS_EN: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^Estas fechas ya no están disponibles\.?$/, 'These dates are no longer available.'],
+  [/^Este link ya no es válido\.?$/, 'This link is no longer valid.'],
+  [/^Estos extras ya están pagados\.?$/, 'These extras are already paid.'],
+  [/^Este cobro fue cancelado\.?$/, 'This charge was cancelled.'],
+  [/^El pago no coincide con este cobro\..*$/, 'The payment doesn’t match this charge. Please message us on WhatsApp.'],
+  [/^No se pudo iniciar el pago\.?$/, 'The payment could not be started.'],
   [/^El número de huéspedes no cabe en esta cabaña\.?$/, 'This cabin can’t fit that number of guests.'],
   [/^Estas fechas requieren mínimo (\d+) noches\.?$/, (m) => `These dates require a minimum of ${m[1]} nights.`],
   [/^No se pudo calcular el precio de la reserva\.?$/, 'The booking price could not be calculated.'],

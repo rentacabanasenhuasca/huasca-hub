@@ -4,7 +4,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { findStaffByUserId } from '@/lib/staff'
-import { findPartnerByUserId } from '@/lib/partners'
+import { findPartnerByUserId, PARTNER_STAFF_PERMS, type PartnerPerm } from '@/lib/partners'
 
 export type TeamOwner = {
   kind: 'staff' | 'partner'
@@ -12,8 +12,12 @@ export type TeamOwner = {
   name: string
   hostId: string
   properties: { id: string; name: string }[]
-  perms: { can_block_dates: boolean; can_view_bookings: boolean; can_view_guest_contact: boolean }
+  perms: TeamPerms
 }
+
+// Los 3 primeros aplican a /equipo (calendario). Los demás (PartnerPerm) son
+// partes del panel del socio y solo los puede dar un socio a su gente.
+export type TeamPerms = { can_block_dates: boolean; can_view_bookings: boolean; can_view_guest_contact: boolean } & Record<PartnerPerm, boolean>
 
 export type TeamMemberView = {
   id: string
@@ -24,7 +28,7 @@ export type TeamMemberView = {
   can_view_bookings: boolean
   can_view_guest_contact: boolean
   property_ids: string[]
-}
+} & Record<PartnerPerm, boolean>
 
 /** Quién está pidiendo manejar equipo, con sus cabañas y permisos. */
 export async function currentTeamOwner(): Promise<TeamOwner | null> {
@@ -52,6 +56,7 @@ export async function currentTeamOwner(): Promise<TeamOwner | null> {
         can_block_dates: staff.can_block_dates,
         can_view_bookings: staff.can_view_bookings,
         can_view_guest_contact: staff.can_view_guest_contact,
+        ...noPartnerPerms(),
       },
     }
   }
@@ -78,8 +83,17 @@ export async function currentTeamOwner(): Promise<TeamOwner | null> {
   return null
 }
 
-function allPerms() {
-  return { can_block_dates: true, can_view_bookings: true, can_view_guest_contact: true }
+function noPartnerPerms() {
+  return Object.fromEntries(PARTNER_STAFF_PERMS.map((k) => [k, false])) as Record<PartnerPerm, boolean>
+}
+
+function allPerms(): TeamPerms {
+  return {
+    can_block_dates: true,
+    can_view_bookings: true,
+    can_view_guest_contact: true,
+    ...(Object.fromEntries(PARTNER_STAFF_PERMS.map((k) => [k, true])) as Record<PartnerPerm, boolean>),
+  }
 }
 
 export function ownerColumn(owner: TeamOwner) {
@@ -107,6 +121,7 @@ export async function listTeam(owner: TeamOwner): Promise<TeamMemberView[]> {
     can_view_bookings: m.can_view_bookings,
     can_view_guest_contact: m.can_view_guest_contact,
     property_ids: (access ?? []).filter((a) => a.staff_id === m.id).map((a) => a.property_id),
+    ...(Object.fromEntries(PARTNER_STAFF_PERMS.map((k) => [k, Boolean(m[k])])) as Record<PartnerPerm, boolean>),
   }))
 }
 

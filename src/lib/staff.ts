@@ -27,6 +27,12 @@ export type StaffMember = {
   created_by_staff_id: string | null
   created_by_partner_id: string | null
   active: boolean
+  // Partes del panel del socio que le dio su socio (solo personal de socios).
+  can_edit_prices?: boolean
+  can_edit_property?: boolean
+  can_manage_addons?: boolean
+  can_view_payouts?: boolean
+  can_add_booking_extras?: boolean
 }
 
 export type StaffContext = StaffMember & {

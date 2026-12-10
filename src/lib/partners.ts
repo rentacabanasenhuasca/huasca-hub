@@ -12,6 +12,7 @@
 // La tabla partners no tiene políticas de RLS: todo pasa por el servidor con
 // la service key, y aquí es donde se revisa quién es el socio.
 import { redirect } from 'next/navigation'
+import { findStaffByUserId } from '@/lib/staff'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/email'
@@ -64,12 +65,107 @@ export async function requirePartner(): Promise<Partner> {
   } = await supabase.auth.getUser()
   if (!user) redirect('/login?next=/socios')
   const partner = await findPartnerByUserId(user.id)
-  if (!partner) redirect('/admin')
+  if (!partner) {
+    // Personal de un socio: solo entra a lo que su socio le permitió.
+    const staff = await findStaffByUserId(user.id)
+    redirect(staff?.created_by_partner_id ? '/socios' : '/admin')
+  }
   if (partner.status === 'suspended') {
     await supabase.auth.signOut()
     redirect('/login?desactivado=1')
   }
   return partner
+}
+
+// ---- Personal del socio ----------------------------------------------------
+// Un socio puede darle a su gente (encargado, quien limpia…) acceso a partes
+// de SU panel, eligiendo cabañas y permisos en "Mi equipo". Esa gente entra
+// con su propio usuario (staff_members.created_by_partner_id).
+export type PartnerPerm = 'can_edit_prices' | 'can_edit_property' | 'can_manage_addons' | 'can_view_payouts' | 'can_add_booking_extras'
+export const PARTNER_STAFF_PERMS: PartnerPerm[] = [
+  'can_edit_prices',
+  'can_edit_property',
+  'can_manage_addons',
+  'can_view_payouts',
+  'can_add_booking_extras',
+]
+
+export type PartnerAccess = {
+  partner: Partner
+  // null = es el socio (puede todo). Si es su personal, sus permisos y cabañas.
+  staff: {
+    id: string
+    name: string
+    perms: Record<PartnerPerm, boolean> & { can_view_bookings: boolean; can_view_guest_contact: boolean }
+    propertyIds: string[]
+  } | null
+}
+
+export function hasPartnerPerm(access: PartnerAccess, perm: PartnerPerm) {
+  return !access.staff || access.staff.perms[perm]
+}
+
+export function canSeeProperty(access: PartnerAccess, propertyId: string) {
+  return !access.staff || access.staff.propertyIds.includes(propertyId)
+}
+
+/**
+ * Para las páginas y acciones de /socios que también puede usar el personal
+ * del socio. Sin `perm`, basta con ser el socio o alguien de su equipo con
+ * al menos un permiso del panel.
+ */
+export async function requirePartnerAccess(perm?: PartnerPerm): Promise<PartnerAccess> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect('/login?next=/socios')
+  const partner = await findPartnerByUserId(user.id)
+  if (partner) {
+    if (partner.status === 'suspended') {
+      await supabase.auth.signOut()
+      redirect('/login?desactivado=1')
+    }
+    return { partner, staff: null }
+  }
+
+  const staff = await findStaffByUserId(user.id)
+  if (!staff || !staff.created_by_partner_id) redirect('/admin')
+  if (!staff.active) {
+    await supabase.auth.signOut()
+    redirect('/login?desactivado=1')
+  }
+  const service = createServiceClient()
+  const [{ data: owner }, { data: access }, { data: perms }] = await Promise.all([
+    service.from('partners').select('*').eq('id', staff.created_by_partner_id).maybeSingle(),
+    service.from('staff_property_access').select('property_id').eq('staff_id', staff.id),
+    service.from('staff_members').select(PARTNER_STAFF_PERMS.join(', ')).eq('id', staff.id).maybeSingle(),
+  ])
+  if (!owner || (owner as Partner).status === 'suspended') redirect('/equipo')
+  const p = (perms ?? {}) as unknown as Record<PartnerPerm, boolean>
+  const staffPerms = {
+    ...Object.fromEntries(PARTNER_STAFF_PERMS.map((k) => [k, Boolean(p[k])])),
+    can_view_bookings: staff.can_view_bookings,
+    can_view_guest_contact: staff.can_view_guest_contact,
+  } as Record<PartnerPerm, boolean> & { can_view_bookings: boolean; can_view_guest_contact: boolean }
+  // Sin ningún permiso del panel del socio, su lugar es /equipo (calendario).
+  if (!PARTNER_STAFF_PERMS.some((k) => staffPerms[k])) redirect('/equipo')
+  if (perm && !staffPerms[perm]) redirect('/socios')
+  return {
+    partner: owner as Partner,
+    staff: {
+      id: staff.id,
+      name: staff.name,
+      perms: staffPerms,
+      propertyIds: (access ?? []).map((a) => a.property_id as string),
+    },
+  }
+}
+
+/** Como partnerProperty, pero además revisa que el personal tenga esa cabaña. */
+export async function accessProperty(access: PartnerAccess, propertyId: string) {
+  if (!canSeeProperty(access, propertyId)) return null
+  return partnerProperty(access.partner.id, propertyId)
 }
 
 /** Revisa que la cabaña sea de este socio. Regresa la fila o null. */
