@@ -46,7 +46,7 @@ export default async function ExtrasPage() {
           Servicios y actividades opcionales que tus huéspedes pueden agregar al reservar (early
           check-in, jacuzzi, kits, tours…). Por defecto se ofrecen en todas tus cabañas, a menos
           que elijas unidades específicas. Los extras de socios los suben ellos desde su panel con su precio; el
-          huésped paga ese precio + tu margen y al socio se le paga su precio menos su comisión. Llegan ocultos: revísalos
+          huésped paga ese precio + tu margen y al socio se le paga su precio completo (sin comisión). Llegan ocultos: revísalos
           y dales &ldquo;Mostrar&rdquo; para publicarlos.
         </p>
       </div>
