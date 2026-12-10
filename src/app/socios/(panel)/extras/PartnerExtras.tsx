@@ -104,7 +104,7 @@ function ExtraForm({ addon, cabins, feePct, onDone }: { addon?: Addon; cabins: C
         <label className="block">
           <span className={label}>Tu precio (MXN)</span>
           <input name="price" type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} className={input} />
-          {net > 0 && <span className="mt-1 block text-[11px] text-stone">Recibes {money(net)} (−{feePct}%)</span>}
+          {net > 0 && <span className="mt-1 block text-[11px] text-stone">Recibes {money(net)} completos (sin comisión)</span>}
         </label>
         <label className="block">
           <span className={label}>Se cobra</span>
