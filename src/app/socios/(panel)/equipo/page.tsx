@@ -14,9 +14,9 @@ export default async function SocioEquipoPage() {
       <div>
         <h1 className="text-xl font-semibold text-navy-deep">Mi equipo</h1>
         <p className="text-sm text-stone mt-1">
-          Dale acceso a tu gente (quien limpia, el encargado…) para que vea el calendario de tus cabañas, bloquee fechas y anote a los
-          huéspedes que reserven por fuera. Entran en huascaretreats.com/equipo con su propio correo y contraseña. No ven tus pagos ni tus
-          datos bancarios.
+          Dale acceso a tu gente (quien limpia, el encargado…) y elige qué cabañas ve cada quien y qué puede hacer: ver el calendario,
+          bloquear fechas, cambiar precios, editar la cabaña, manejar extras, agregar extras a una reserva o ver lo que recibes. Entran en
+          huascaretreats.com/equipo con su propio correo y contraseña. Nunca ven tus datos bancarios ni pueden dar acceso a otras personas.
         </p>
       </div>
       <TeamManager properties={owner.properties} perms={owner.perms} members={members} />
