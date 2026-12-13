@@ -22,6 +22,7 @@ import {
 } from './actions'
 import ManualBookingModal from './ManualBookingModal'
 import { birthdayLabel, occasionLabel } from '@/lib/occasions'
+import { arrivalGuideText, hasArrivalGuide, whatsappTo } from '@/lib/arrival-guide'
 
 type Property = {
   id: string
@@ -30,6 +31,8 @@ type Property = {
   weekend_price_mxn: number
   min_nights: number
   cover_photo_url: string | null
+  arrival_instructions?: string | null
+  google_maps_link?: string | null
 }
 type Rule = { id: string; name: string; color: string | null; priority: number }
 type CalendarDay = {
@@ -88,6 +91,8 @@ type BookingDetails = {
   guest_email: string | null
   guest_phone: string | null
   guest_notes: string | null
+  arrival_instructions?: string | null
+  google_maps_link?: string | null
   guest_birthday?: string | null
   occasion?: string | null
   check_in: string
@@ -329,6 +334,28 @@ function BookingInfo({ booking: b }: { booking: BookingDetails }) {
               <a href={whatsappLink(b.guest_phone)} target="_blank" rel="noreferrer" className="text-[#128C7E] underline underline-offset-2">
                 WhatsApp
               </a>
+              {hasArrivalGuide(b.arrival_instructions, b.google_maps_link) && (
+                <>
+                  {' '}·{' '}
+                  <a
+                    href={whatsappTo(
+                      b.guest_phone,
+                      arrivalGuideText({
+                        guestName: b.guest_name,
+                        propertyName: b.property_name,
+                        instructions: b.arrival_instructions,
+                        mapsLink: b.google_maps_link,
+                        checkIn: b.check_in,
+                      })
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#128C7E] underline underline-offset-2"
+                  >
+                    📍 Enviar guía de llegada
+                  </a>
+                </>
+              )}
             </span>
           ) : (
             <span className="text-stone">Sin teléfono</span>
@@ -1968,6 +1995,30 @@ export default function CalendarGrid({
                             WhatsApp {stay.guest_phone}
                           </a>
                         )}
+                        {stay.guest_phone &&
+                          (() => {
+                            const prop = properties.find((p) => p.id === blocked?.property_id)
+                            if (!prop || !hasArrivalGuide(prop.arrival_instructions, prop.google_maps_link)) return null
+                            return (
+                              <a
+                                href={whatsappTo(
+                                  stay.guest_phone,
+                                  arrivalGuideText({
+                                    guestName: stay.guest_name,
+                                    propertyName: prop.name,
+                                    instructions: prop.arrival_instructions,
+                                    mapsLink: prop.google_maps_link,
+                                    checkIn: stay.check_in,
+                                  })
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="ml-2 inline-block rounded-full bg-[#25D366] px-3 py-1 text-xs font-medium text-white"
+                              >
+                                📍 Enviar guía de llegada
+                              </a>
+                            )
+                          })()}
                         <p className="text-xs text-stone">
                           Lo agregó <span className="font-medium text-navy-deep">{stay.created_by}</span> el {formatLogTime(stay.created_at)}
                         </p>

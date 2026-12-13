@@ -25,7 +25,7 @@ export default async function CalendarioPage({
 
   const { data: properties } = await supabase
     .from('properties')
-    .select('id, name, weekday_price_mxn, weekend_price_mxn, min_nights')
+    .select('id, name, weekday_price_mxn, weekend_price_mxn, min_nights, arrival_instructions, google_maps_link')
     .eq('host_id', host.id)
     .is('archived_at', null)
     .order('name')

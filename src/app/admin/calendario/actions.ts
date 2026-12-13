@@ -128,7 +128,7 @@ export async function getBookingDetails(bookingId: string) {
   const { data: booking } = await supabase
     .from('bookings')
     .select(
-      'id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, check_in, check_out, adults, children, infants, pets, status, source, total_price_mxn, payment_provider, stripe_payment_intent_id, mp_payment_id, discount_code, discount_code_id, discount_amount_mxn, created_at, property_id, properties(host_id, name)'
+      'id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, check_in, check_out, adults, children, infants, pets, status, source, total_price_mxn, payment_provider, stripe_payment_intent_id, mp_payment_id, discount_code, discount_code_id, discount_amount_mxn, created_at, property_id, properties(host_id, name, arrival_instructions, google_maps_link)'
     )
     .eq('id', bookingId)
     .maybeSingle()
@@ -159,6 +159,8 @@ export async function getBookingDetails(bookingId: string) {
     booking: {
       ...booking,
       property_name: property.name,
+      arrival_instructions: ((property as { arrival_instructions?: string | null }).arrival_instructions ?? null) as string | null,
+      google_maps_link: ((property as { google_maps_link?: string | null }).google_maps_link ?? null) as string | null,
       coupon_type: (coupon?.discount_type as string | undefined) ?? null,
       coupon_value: coupon ? Number(coupon.discount_value) : null,
       addons: (addons ?? []).map((a) => ({
