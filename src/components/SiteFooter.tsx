@@ -45,6 +45,7 @@ export default async function SiteFooter({ className = 'mt-16' }: { className?: 
           <div>
             <h4 className="font-poster mb-5 text-xl text-gold">{t('Información', 'Information')}</h4>
             <ul className="grid gap-2.5 text-[15px]">
+              <li><Link href={L('/mi-reserva')} className={link}>{t('Mi reserva', 'My booking')}</Link></li>
               <li><Link href={L('/politicas')} className={link}>{t('Políticas', 'Policies')}</Link></li>
               <li><Link href={L('/reglamento')} className={link}>{t('Reglamento', 'House rules')}</Link></li>
               <li><a href={lang === 'en' ? '/?lang=es' : '/en'} className={link}>{lang === 'en' ? 'Ver en español' : 'View in English'}</a></li>
