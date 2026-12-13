@@ -2,6 +2,7 @@
 
 // Acciones del panel de socios (/socios). Todo pasa por el servidor con la
 // service key, revisando siempre que la cabaña sea del socio que la toca.
+import { normalizeTime, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT } from '@/lib/stay-times'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
@@ -146,6 +147,8 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
   const location = String(formData.get('location_text') || '').trim()
   const mapsLink = String(formData.get('google_maps_link') || '').trim()
   const arrival = String(formData.get('arrival_instructions') || '').trim().slice(0, 3000)
+  const checkInTime = normalizeTime(formData.get('check_in_time')) ?? DEFAULT_CHECK_IN
+  const checkOutTime = normalizeTime(formData.get('check_out_time')) ?? DEFAULT_CHECK_OUT
   const weekday = num(formData, 'partner_price_weekday')
   const weekend = num(formData, 'partner_price_weekend')
   const minNights = Math.max(1, Math.min(30, num(formData, 'min_nights') ?? 1))
@@ -201,6 +204,8 @@ export async function savePartnerProperty(propertyId: string | null, _prev: Resu
     google_maps_link: mapsLink || null,
     ...(await coordsFromMapsLink(mapsLink)),
     arrival_instructions: arrival,
+    check_in_time: checkInTime,
+    check_out_time: checkOutTime,
     min_nights: minNights,
     partner_price_weekday: weekday,
     partner_price_weekend: weekend,
