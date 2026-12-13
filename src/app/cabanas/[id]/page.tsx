@@ -22,6 +22,7 @@ import { LANDINGS } from '@/lib/seo-landings'
 import HuascaMap from '@/components/HuascaMap'
 import { optimizedImage } from '@/lib/media'
 import ShareCabinLink from '@/components/ShareCabinLink'
+import { formatTime } from '@/lib/stay-times'
 import { getLang } from '@/lib/i18n-server'
 import { tr, withLang, langAlternates, pick, type Lang } from '@/lib/i18n'
 import { localizedLanding } from '@/lib/seo-landings-en'
@@ -405,6 +406,13 @@ export default async function CabanaPage({
                 {t('🚫 No se aceptan mascotas', '🚫 No pets allowed')}
               </p>
             )}
+
+            <p className="mt-3 text-[15px] text-[#4f4d40]">
+              🕒 {t('Entrada desde las ', 'Check-in from ')}
+              <strong>{formatTime((property.check_in_time as string | null) ?? '15:00', lang)}</strong>
+              {t(' · Salida a las ', ' · Check-out by ')}
+              <strong>{formatTime((property.check_out_time as string | null) ?? '10:00', lang)}</strong>
+            </p>
 
             <ShareCabinLink title={property.name} en={lang === 'en'} className="mt-4" />
 
