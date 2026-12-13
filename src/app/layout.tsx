@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bowlby_One_SC, Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { getSitePhone } from "@/lib/home-catalog";
 import WhatsAppFloatButton from "@/components/WhatsAppFloatButton";
@@ -17,28 +17,38 @@ import { LangProvider, LangSwitch } from "@/components/LangProvider";
 // una sans geométrica bold, muy usada en sitios de hospitalidad/boutique
 // actuales. Se cargan como variables CSS y globals.css las conecta a
 // .font-display / .font-body — no hay que subir ningún archivo de fuente.
-const fraunces = Fraunces({
-  subsets: ["latin"],
+// Fuentes guardadas en el propio sitio (src/app/fonts) en vez de bajarlas de
+// Google Fonts al compilar: Google cambió sus archivos y el build fallaba.
+const fraunces = localFont({
   variable: "--font-display",
-  weight: ["600", "700", "900"],
-  style: ["normal", "italic"],
   display: "swap",
+  src: [
+    { path: "./fonts/fraunces-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/fraunces-latin-600-italic.woff2", weight: "600", style: "italic" },
+    { path: "./fonts/fraunces-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/fraunces-latin-700-italic.woff2", weight: "700", style: "italic" },
+    { path: "./fonts/fraunces-latin-900-normal.woff2", weight: "900", style: "normal" },
+    { path: "./fonts/fraunces-latin-900-italic.woff2", weight: "900", style: "italic" },
+  ],
 });
 
 // Titulares del diseño nuevo de la portada (estilo póster, versalitas
 // gruesas). Solo se usa donde aparece la clase .font-poster.
-const bowlby = Bowlby_One_SC({
-  subsets: ["latin"],
+const bowlby = localFont({
   variable: "--font-poster",
-  weight: "400",
   display: "swap",
+  src: [{ path: "./fonts/bowlby-one-sc-latin-400-normal.woff2", weight: "400", style: "normal" }],
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+const plusJakarta = localFont({
   variable: "--font-body",
-  weight: ["500", "600", "700", "800"],
   display: "swap",
+  src: [
+    { path: "./fonts/plus-jakarta-sans-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/plus-jakarta-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/plus-jakarta-sans-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/plus-jakarta-sans-latin-800-normal.woff2", weight: "800", style: "normal" },
+  ],
 });
 
 export const metadata: Metadata = {
