@@ -13,6 +13,39 @@ import { whatsappDigits } from '@/lib/sale-listings'
 import { birthdayLabel, occasionLabel } from '@/lib/occasions'
 import { createHash } from 'crypto'
 import { GUEST_EMAIL_BODY_EN, GUEST_EMAIL_SUBJECT_EN } from '@/lib/email-templates-en'
+import { getStripe } from '@/lib/stripe'
+import { arrivalGuideText, hasArrivalGuide } from '@/lib/arrival-guide'
+
+// Comisión aproximada de Stripe México (3.6% + $3 + IVA), para cuando no se
+// puede leer la real (pagos viejos, Mercado Pago, etc.).
+function estimateProcessorFee(total: number) {
+  return Math.round((total * 0.036 + 3) * 1.16 * 100) / 100
+}
+
+// Comisión real que cobró Stripe por esta reserva (y la guarda en la reserva
+// para los acumulados). Si no se puede leer, regresa la aproximada.
+async function processorFeeFor(
+  supabase: SupabaseClient,
+  b: { id: string; total_price_mxn: number | null; payment_provider: string | null; stripe_payment_intent_id: string | null; stripe_fee_mxn: number | null }
+): Promise<{ fee: number; exact: boolean }> {
+  if (b.stripe_fee_mxn != null) return { fee: Number(b.stripe_fee_mxn), exact: true }
+  const total = Number(b.total_price_mxn ?? 0)
+  if (b.payment_provider === 'stripe' && b.stripe_payment_intent_id) {
+    try {
+      const pi = await getStripe().paymentIntents.retrieve(b.stripe_payment_intent_id, { expand: ['latest_charge.balance_transaction'] })
+      const charge = pi.latest_charge as { balance_transaction?: { fee?: number } | string | null } | string | null
+      const bt = charge && typeof charge === 'object' ? charge.balance_transaction : null
+      if (bt && typeof bt === 'object' && typeof bt.fee === 'number') {
+        const fee = bt.fee / 100
+        await supabase.from('bookings').update({ stripe_fee_mxn: fee }).eq('id', b.id)
+        return { fee, exact: true }
+      }
+    } catch {
+      // sin acceso a Stripe: se usa la aproximada
+    }
+  }
+  return { fee: estimateProcessorFee(total), exact: false }
+}
 
 // Se re-exporta desde aquí para no romper nada que ya importara
 // EMAIL_PLACEHOLDERS de este archivo — pero el dato real vive en
@@ -174,7 +207,7 @@ export async function sendBookingEmails(
     .from('bookings')
     .select(
       `id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, check_in, check_out, adults, children, infants,
-       pets, total_price_mxn, payment_provider, partner_id, partner_payout_mxn, lang,
+       pets, total_price_mxn, payment_provider, stripe_payment_intent_id, stripe_fee_mxn, partner_id, partner_payout_mxn, lang,
        partners ( name, email, phone, bank_name, bank_clabe ),
        properties ( id, name, host_id, arrival_instructions, google_maps_link, hosts ( name, email, phone ) )`
     )
@@ -261,10 +294,37 @@ export async function sendBookingEmails(
     return d.toISOString().slice(0, 10)
   })()
   const money = (n: number) => `$${Math.round(n).toLocaleString('es-MX')} MXN`
+  const totalPaid = Number(booking.total_price_mxn ?? 0)
+  // Solo para el correo del administrador (el socio nunca ve esto).
+  const feeInfo = partner
+    ? await processorFeeFor(supabase, booking as unknown as Parameters<typeof processorFeeFor>[1])
+    : { fee: 0, exact: true }
+  const partnerTotals = { month: 0, monthCount: 0, all: 0, allCount: 0 }
+  if (partner) {
+    const { data: rows } = await supabase
+      .from('bookings')
+      .select('id, total_price_mxn, partner_payout_mxn, stripe_fee_mxn, created_at')
+      .not('partner_id', 'is', null)
+      .eq('status', 'confirmed')
+    const monthKey = new Date(Date.now() - 6 * 3600_000).toISOString().slice(0, 7)
+    for (const r of rows ?? []) {
+      const t = Number(r.total_price_mxn ?? 0)
+      const fee = r.id === booking.id ? feeInfo.fee : r.stripe_fee_mxn != null ? Number(r.stripe_fee_mxn) : estimateProcessorFee(t)
+      const net = t - fee - Number(r.partner_payout_mxn ?? 0)
+      partnerTotals.all += net
+      partnerTotals.allCount++
+      if (new Date(Date.parse(r.created_at as string) - 6 * 3600_000).toISOString().slice(0, 7) === monthKey) {
+        partnerTotals.month += net
+        partnerTotals.monthCount++
+      }
+    }
+  }
   const adminPartnerNote = partner
     ? `🤝 Cabaña de socio: ${partner.name}.\nPagar al socio: ${money(payout)} el ${payDate} (día siguiente del check-in)` +
       (partner.bank_clabe ? ` a ${partner.bank_name ?? 'su cuenta'} terminación ${partner.bank_clabe.slice(-4)}.` : '. ⚠️ Aún no registra datos de pago.') +
-      `\nTe queda: ${money(Number(booking.total_price_mxn ?? 0) - payout)} (antes de comisión de Stripe).` +
+      `\n\n💰 Esta reserva:\nCobrado al huésped: ${money(totalPaid)}\nComisión de Stripe: −${money(feeInfo.fee)}${feeInfo.exact ? '' : ' (aprox.)'}\nPago al socio: −${money(payout)}\nTe queda: ${money(totalPaid - feeInfo.fee - payout)}` +
+      `\n\n📊 Lo que llevas con cabañas de socios (ya sin Stripe ni pago al socio):\nEste mes: ${money(partnerTotals.month)} (${partnerTotals.monthCount} reserva${partnerTotals.monthCount === 1 ? '' : 's'})\nEn total: ${money(partnerTotals.all)} (${partnerTotals.allCount} reserva${partnerTotals.allCount === 1 ? '' : 's'})` +
+      `\n` +
       `\nWhatsApp del socio: ${partner.phone ?? '—'}` +
       (partner.phone
         ? `\n\n` +
@@ -276,6 +336,18 @@ export async function sendBookingEmails(
         : '')
     : ''
   data.partner_payout = partner ? money(payout) : ''
+
+  // Botón para mandarle al huésped la guía de llegada por WhatsApp (correo
+  // del administrador y del socio), si la cabaña tiene "Cómo llegar" o Maps.
+  const arrivalInstr = (property as { arrival_instructions?: string | null }).arrival_instructions ?? ''
+  const mapsLinkRaw = (property as { google_maps_link?: string | null }).google_maps_link ?? ''
+  const guideButton = hasArrivalGuide(arrivalInstr, mapsLinkRaw)
+    ? waButton(
+        data.guest_phone,
+        arrivalGuideText({ guestName: data.guest_name, propertyName: data.property_name, instructions: arrivalInstr, mapsLink: mapsLinkRaw, checkIn: data.check_in }),
+        'Enviar guía de llegada por WhatsApp'
+      )
+    : ''
 
   // Solo para el cuerpo (HTML): el asunto es texto plano.
   const whatsappButton = whatsappButtonHtml(data.guest_phone, data.guest_name, data.property_name, data.check_in)
@@ -344,8 +416,8 @@ export async function sendBookingEmails(
       subject: renderSubject(englishBody ? GUEST_EMAIL_SUBJECT_EN : template.subject, data),
       html: wrapBrandedEmail(
         renderBodyHtml(
-          tpl.recipient_type === 'admin' && adminPartnerNote
-            ? `${withWhatsappButton(tpl, whatsappButton).trimEnd()}\n\n${adminPartnerNote}`
+          tpl.recipient_type === 'admin'
+            ? `${withWhatsappButton(tpl, whatsappButton).trimEnd()}${guideButton ? `\n\n${guideButton}` : ''}${adminPartnerNote ? `\n\n${adminPartnerNote}` : ''}`
             : withArrivalBlock({ ...tpl, body: withWhatsappButton(tpl, whatsappButton) }, arrivalBlock),
           englishBody ? bodyDataEn : bodyData
         )
@@ -381,6 +453,7 @@ export async function sendBookingEmails(
           `Hola ${data.guest_name.split(' ')[0]}, soy ${partner.name.split(' ')[0]}, anfitrión de ${data.property_name} (reservaste por Huasca Retreats). Te escribo para coordinar tu llegada el ${data.check_in}. 🙌`,
           'Escribir por WhatsApp al huésped'
         ),
+        guideButton,
         // Extras del socio que pidió el huésped (sin precios: el socio no ve
         // lo que pagó el huésped; su parte ya va incluida en "Recibes").
         (() => {
