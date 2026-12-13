@@ -8,6 +8,7 @@ import { todayInMexicoStr } from '@/lib/dates'
 import { guestsSummary } from '@/lib/occupancy'
 import { emailForToken } from '../actions'
 import ResendButton from './ResendButton'
+import { formatTime } from '@/lib/stay-times'
 import GuestExtras from './GuestExtras'
 import { addonsAvailableFor } from '@/lib/addons'
 import { eligibleAddonsForBooking, type EligibleAddon } from '@/lib/booking-extras'
@@ -62,7 +63,7 @@ export default async function MiReservaTokenPage({ params }: { params: Promise<{
   const { data: bookings } = await service
     .from('bookings')
     .select(
-      'id, guest_name, check_in, check_out, adults, children, infants, pets_count, status, total_price_mxn, properties(id, host_id, partner_id, name, slug, google_maps_link)'
+      'id, guest_name, check_in, check_out, adults, children, infants, pets_count, status, total_price_mxn, properties(id, host_id, partner_id, name, slug, google_maps_link, check_in_time, check_out_time)'
     )
     .ilike('guest_email', likeEscape(email))
     .gte('check_out', since)
@@ -131,10 +132,12 @@ export default async function MiReservaTokenPage({ params }: { params: Promise<{
               <div>
                 <dt className="text-xs text-stone">{t('Llegada', 'Check-in')}</dt>
                 <dd className="text-navy-deep">{fmt(b.check_in as string)}</dd>
+                <dd className="text-xs text-stone">{t('desde las ', 'from ')}{formatTime((p as { check_in_time?: string | null } | null)?.check_in_time ?? '15:00', lang)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-stone">{t('Salida', 'Check-out')}</dt>
                 <dd className="text-navy-deep">{fmt(b.check_out as string)}</dd>
+                <dd className="text-xs text-stone">{t('a más tardar a las ', 'by ')}{formatTime((p as { check_out_time?: string | null } | null)?.check_out_time ?? '10:00', lang)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-stone">{t('Noches', 'Nights')}</dt>
