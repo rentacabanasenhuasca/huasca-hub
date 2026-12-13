@@ -17,6 +17,8 @@ export type PartnerPropertyValues = {
   services_text: string
   google_maps_link: string
   arrival_instructions: string
+  check_in_time: string
+  check_out_time: string
   capacity: number
   bedrooms: number
   beds: number
@@ -326,6 +328,19 @@ export default function PartnerPropertyForm({
             Esto le llega al huésped en su correo de confirmación, junto con el botón de Google Maps. Explica la ruta paso a paso con
             referencias claras (desde el centro o la carretera principal), cómo es el camino, cómo identificar la entrada y dónde
             estacionarse. Que pueda llegar sin tener que llamarte.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={label}>Hora de entrada (desde) *</label>
+            <input type="time" name="check_in_time" defaultValue={initial.check_in_time} required className={input} />
+          </div>
+          <div>
+            <label className={label}>Hora de salida *</label>
+            <input type="time" name="check_out_time" defaultValue={initial.check_out_time} required className={input} />
+          </div>
+          <p className="col-span-2 -mt-1 text-xs text-stone">
+            Se muestran en la página de tu cabaña y en el correo de confirmación del huésped.
           </p>
         </div>
       </section>
