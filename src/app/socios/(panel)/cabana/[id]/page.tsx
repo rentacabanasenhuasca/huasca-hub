@@ -91,6 +91,8 @@ export default async function EditarCabanaPage({
           services_text: parts.services,
           google_maps_link: (property.google_maps_link as string | null) ?? '',
           arrival_instructions: (property.arrival_instructions as string | null) ?? '',
+          check_in_time: (property.check_in_time as string | null) ?? '15:00',
+          check_out_time: (property.check_out_time as string | null) ?? '10:00',
           capacity: Number(property.capacity ?? 2),
           bedrooms: Number(property.bedrooms ?? 1),
           beds: Number(property.beds ?? 1),
