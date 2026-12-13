@@ -8,6 +8,9 @@ import { todayInMexicoStr } from '@/lib/dates'
 import { guestsSummary } from '@/lib/occupancy'
 import { emailForToken } from '../actions'
 import ResendButton from './ResendButton'
+import GuestExtras from './GuestExtras'
+import { addonsAvailableFor } from '@/lib/addons'
+import { eligibleAddonsForBooking, type EligibleAddon } from '@/lib/booking-extras'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Mi reserva — Huasca Retreats', robots: { index: false, follow: false } }
@@ -59,7 +62,7 @@ export default async function MiReservaTokenPage({ params }: { params: Promise<{
   const { data: bookings } = await service
     .from('bookings')
     .select(
-      'id, guest_name, check_in, check_out, adults, children, infants, pets_count, status, total_price_mxn, properties(name, slug, google_maps_link)'
+      'id, guest_name, check_in, check_out, adults, children, infants, pets_count, status, total_price_mxn, properties(id, host_id, partner_id, name, slug, google_maps_link)'
     )
     .ilike('guest_email', likeEscape(email))
     .gte('check_out', since)
@@ -69,6 +72,16 @@ export default async function MiReservaTokenPage({ params }: { params: Promise<{
     ids.length > 0
       ? await service.from('booking_addons').select('booking_id, name, quantity, subtotal_mxn').in('booking_id', ids)
       : { data: [] as { booking_id: string; name: string; quantity: number; subtotal_mxn: number }[] }
+
+  // Extras que se le pueden ofrecer a cada reserva próxima (2+ días antes de
+  // llegar): del socio en cabañas de socio, de Huasca en las propias.
+  const offers = new Map<string, EligibleAddon[]>()
+  for (const b of bookings ?? []) {
+    const p = (Array.isArray(b.properties) ? b.properties[0] : b.properties) as { id: string; host_id: string; partner_id: string | null } | null
+    if (!p || b.status !== 'confirmed' || !addonsAvailableFor(b.check_in as string)) continue
+    const list = await eligibleAddonsForBooking(p)
+    if (list.length > 0) offers.set(b.id as string, list)
+  }
 
   const fmt = (d: string) =>
     new Date(`${d}T12:00:00Z`).toLocaleDateString(dateLocale(lang), { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -157,6 +170,23 @@ export default async function MiReservaTokenPage({ params }: { params: Promise<{
               <span>{t('Total pagado', 'Total paid')}</span>
               <span>{money(lang, Number(b.total_price_mxn ?? 0))} MXN</span>
             </div>
+            {offers.get(b.id as string) && (
+              <GuestExtras
+                token={token}
+                bookingId={b.id as string}
+                lang={lang}
+                addons={offers.get(b.id as string)!.map((a) => ({
+                  id: a.id,
+                  name: a.name,
+                  description: a.description,
+                  unit: a.unit,
+                  min_quantity: a.min_quantity,
+                  max_quantity: a.max_quantity,
+                  price: a.guest_price,
+                  photo_url: a.photo_url,
+                }))}
+              />
+            )}
             <div className="flex flex-wrap gap-2 pt-1">
               {p?.slug && (
                 <Link href={L(`/cabanas/${p.slug}`)} className="rounded-full border border-stone/25 px-3.5 py-1.5 text-xs font-medium text-navy-deep hover:border-gold">
