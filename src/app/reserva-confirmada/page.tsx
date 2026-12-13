@@ -99,6 +99,12 @@ export default async function ReservaConfirmadaPage({
           >
             {t('Volver al inicio', 'Back to home')}
           </Link>
+          <p className="mt-4 text-xs text-stone">
+            {t('Puedes consultar tu reserva cuando quieras en ', 'You can check your booking anytime at ')}
+            <Link href={withLang(lang, '/mi-reserva')} className="underline underline-offset-2">
+              huascaretreats.com/mi-reserva
+            </Link>
+          </p>
         </div>
       </main>
     </div>
