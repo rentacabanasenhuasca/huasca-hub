@@ -27,6 +27,8 @@ export type PropertyRecord = {
   pet_fee_mxn?: number | null
   google_maps_link: string | null
   arrival_instructions?: string | null
+  check_in_time?: string | null
+  check_out_time?: string | null
   lat: number | null
   lng: number | null
   show_exact_location: boolean
@@ -517,6 +519,14 @@ export default function PropertyForm({
               className={inputClass}
               placeholder="Ruta paso a paso con referencias claras, cómo es el camino, cómo reconocer la entrada y dónde estacionarse."
             />
+          </label>
+          <label>
+            <span className={labelClass}>Hora de entrada (desde)</span>
+            <input type="time" name="check_in_time" defaultValue={property?.check_in_time ?? '15:00'} className={inputClass} />
+          </label>
+          <label>
+            <span className={labelClass}>Hora de salida</span>
+            <input type="time" name="check_out_time" defaultValue={property?.check_out_time ?? '10:00'} className={inputClass} />
           </label>
           <NumberField label="Latitud (se llena sola con la liga de Maps)" name="lat" defaultValue={property?.lat ?? ''} step={0.000001} />
           <NumberField label="Longitud (se llena sola con la liga de Maps)" name="lng" defaultValue={property?.lng ?? ''} step={0.000001} />

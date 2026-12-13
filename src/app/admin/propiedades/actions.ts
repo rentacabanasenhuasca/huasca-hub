@@ -1,5 +1,6 @@
 'use server'
 
+import { normalizeTime, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT } from '@/lib/stay-times'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
@@ -78,6 +79,8 @@ function buildPropertyPayload(formData: FormData) {
 
     google_maps_link: String(formData.get('google_maps_link') || '').trim() || null,
     arrival_instructions: String(formData.get('arrival_instructions') || '').trim().slice(0, 3000) || null,
+    check_in_time: normalizeTime(formData.get('check_in_time')) ?? DEFAULT_CHECK_IN,
+    check_out_time: normalizeTime(formData.get('check_out_time')) ?? DEFAULT_CHECK_OUT,
     lat: num(formData, 'lat'),
     lng: num(formData, 'lng'),
     show_exact_location: formData.get('show_exact_location') === 'on',
