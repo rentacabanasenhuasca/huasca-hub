@@ -33,6 +33,8 @@ export const EMPTY_VALUES: PartnerPropertyValues = {
   services_text: '',
   google_maps_link: '',
   arrival_instructions: '',
+  check_in_time: '15:00',
+  check_out_time: '10:00',
   capacity: 2,
   bedrooms: 1,
   beds: 1,
