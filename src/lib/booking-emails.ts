@@ -15,6 +15,7 @@ import { createHash } from 'crypto'
 import { GUEST_EMAIL_BODY_EN, GUEST_EMAIL_SUBJECT_EN } from '@/lib/email-templates-en'
 import { getStripe } from '@/lib/stripe'
 import { arrivalGuideText, hasArrivalGuide } from '@/lib/arrival-guide'
+import { formatTime } from '@/lib/stay-times'
 
 // Comisión aproximada de Stripe México (3.6% + $3 + IVA), para cuando no se
 // puede leer la real (pagos viejos, Mercado Pago, etc.).
@@ -209,7 +210,7 @@ export async function sendBookingEmails(
       `id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, check_in, check_out, adults, children, infants,
        pets, total_price_mxn, payment_provider, stripe_payment_intent_id, stripe_fee_mxn, partner_id, partner_payout_mxn, lang,
        partners ( name, email, phone, bank_name, bank_clabe ),
-       properties ( id, name, host_id, arrival_instructions, google_maps_link, hosts ( name, email, phone ) )`
+       properties ( id, name, host_id, arrival_instructions, google_maps_link, check_in_time, check_out_time, hosts ( name, email, phone ) )`
     )
     .eq('id', bookingId)
     .maybeSingle()
@@ -260,6 +261,8 @@ export async function sendBookingEmails(
     property_name: property.name ?? '',
     check_in: booking.check_in ?? '',
     check_out: booking.check_out ?? '',
+    check_in_time: formatTime((property as { check_in_time?: string | null }).check_in_time ?? '15:00'),
+    check_out_time: formatTime((property as { check_out_time?: string | null }).check_out_time ?? '10:00'),
     nights: String(nights),
     adults: String(booking.adults ?? 0),
     children: String(booking.children ?? 0),
@@ -355,7 +358,17 @@ export async function sendBookingEmails(
     (property as { arrival_instructions?: string | null }).arrival_instructions ?? '',
     (property as { google_maps_link?: string | null }).google_maps_link ?? ''
   )
-  const bodyData = { ...data, guest_whatsapp_button: whatsappButton, arrival_block: arrivalBlock }
+  // En el cuerpo del correo, la llegada y la salida llevan la hora de la
+  // cabaña (en el asunto se queda solo la fecha).
+  const inT = (property as { check_in_time?: string | null }).check_in_time ?? '15:00'
+  const outT = (property as { check_out_time?: string | null }).check_out_time ?? '10:00'
+  const bodyData = {
+    ...data,
+    check_in: data.check_in ? `${data.check_in}, a partir de las ${formatTime(inT)}` : '',
+    check_out: data.check_out ? `${data.check_out}, a más tardar a las ${formatTime(outT)}` : '',
+    guest_whatsapp_button: whatsappButton,
+    arrival_block: arrivalBlock,
+  }
   // Huésped que reservó desde el sitio en inglés: su correo va en inglés
   // (ver src/lib/email-templates-en.ts); los del administrador, en español.
   const guestEn = (booking as { lang?: string | null }).lang === 'en'
@@ -364,6 +377,10 @@ export async function sendBookingEmails(
     addons: (bookingAddons ?? []).length ? addonsText : 'None',
     total: `$${Number(booking.total_price_mxn ?? 0).toLocaleString('en-US')} MXN`,
     pets: booking.pets ? 'Yes' : 'No',
+    check_in: data.check_in ? `${data.check_in}, from ${formatTime(inT, 'en')}` : '',
+    check_out: data.check_out ? `${data.check_out}, by ${formatTime(outT, 'en')}` : '',
+    check_in_time: formatTime(inT, 'en'),
+    check_out_time: formatTime(outT, 'en'),
     arrival_block: arrivalBlockHtml(
       (property as { arrival_instructions?: string | null }).arrival_instructions ?? '',
       (property as { google_maps_link?: string | null }).google_maps_link ?? '',
@@ -444,7 +461,7 @@ export async function sendBookingEmails(
       [
         `Hola ${esc(partner.name)},`,
         `¡Hey! <strong>${esc(data.guest_name)}</strong> reservó tu espacio <strong>${esc(data.property_name)}</strong> en Huasca Retreats. 🎉`,
-        `<strong>Llegada:</strong> ${data.check_in}<br /><strong>Salida:</strong> ${data.check_out}<br /><strong>Noches:</strong> ${nights}<br />` +
+        `<strong>Llegada:</strong> ${bodyData.check_in}<br /><strong>Salida:</strong> ${bodyData.check_out}<br /><strong>Noches:</strong> ${nights}<br />` +
           `<strong>Huéspedes:</strong> ${data.adults} adultos, ${data.children} niños, ${data.infants} bebés · mascotas: ${data.pets}`,
         `<strong>Huésped:</strong> ${esc(data.guest_name)}<br /><strong>Teléfono:</strong> ${esc(data.guest_phone)}<br /><strong>Correo:</strong> ${esc(data.guest_email)}` +
           (data.guest_notes ? `<br /><strong>Notas:</strong> ${esc(data.guest_notes)}` : ''),

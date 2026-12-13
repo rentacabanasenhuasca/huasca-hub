@@ -17,6 +17,8 @@ export const EMAIL_PLACEHOLDERS: { key: string; label: string }[] = [
   { key: 'property_name', label: 'Nombre de la cabaña' },
   { key: 'check_in', label: 'Fecha de llegada' },
   { key: 'check_out', label: 'Fecha de salida' },
+  { key: 'check_in_time', label: 'Hora de entrada (ej. 3:00 p.m.)' },
+  { key: 'check_out_time', label: 'Hora de salida (ej. 10:00 a.m.)' },
   { key: 'nights', label: 'Número de noches' },
   { key: 'adults', label: 'Adultos' },
   { key: 'children', label: 'Niños' },
