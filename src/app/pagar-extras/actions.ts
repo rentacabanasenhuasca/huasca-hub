@@ -90,9 +90,11 @@ export async function finalizeExtrasPayment(token: string, paymentIntentId: stri
   const head = `${escapeHtml(booking?.guest_name ?? '')} · ${escapeHtml(prop?.name ?? '')} (${booking?.check_in} → ${booking?.check_out})`
   await notifyAdmin(`Extras pagados: ${prop?.name ?? ''}`, [
     `El huésped pagó extras de su reserva: ${head}.`,
-    `${list}\nCobrado: ${mxn(Number(req.total_mxn))} · al socio: ${mxn(partnerTotal)} (completo, sin comisión).`,
+    partnerTotal > 0
+      ? `${list}\nCobrado: ${mxn(Number(req.total_mxn))} · al socio: ${mxn(partnerTotal)} (completo, sin comisión).`
+      : `${list}\nCobrado: ${mxn(Number(req.total_mxn))} (extras de Huasca Retreats).`,
   ])
-  if (req.partner_id) {
+  if (req.partner_id && partnerTotal > 0) {
     const { data: partner } = await service.from('partners').select('email, name').eq('id', req.partner_id).maybeSingle()
     if (partner?.email) {
       // Al socio: solo su precio, nunca lo que pagó el huésped.
