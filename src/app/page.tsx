@@ -141,7 +141,7 @@ export default async function Home({
     if (!coverByProperty.has(photo.property_id)) coverByProperty.set(photo.property_id, photo.url)
   }
 
-  const jacuzziPropertyIds = new Set<string>(jacuzziOnly ? catalog.jacuzziPropertyIds : [])
+  const jacuzziPropertyIds = new Set<string>(catalog.jacuzziPropertyIds)
   // Cabañas para el mapa (todas las publicadas que tienen ubicación).
   const mapCabins: MapCabin[] = (catalog.properties as { id: string; name: string; slug: string; lat: number | null; lng: number | null; weekday_price_mxn: number | null }[])
     .filter((p) => p.lat != null && p.lng != null)
@@ -464,58 +464,31 @@ export default async function Home({
         </div>
       </section>
 
-      {/* Cuatro razones */}
-      <section className="mx-auto max-w-[1240px] px-5 py-20 md:px-10 md:py-28">
-        <div className="grid grid-cols-2 gap-y-10 lg:grid-cols-4">
-          {(lang === 'en'
-            ? [
-                ['Campfire & hot tub', 'Grill and firepit at every cabin. Several have a private hot tub or outdoor wooden tub.'],
-                ['Glass roof', 'In the Glasshouses you fall asleep looking at the pine tops and, on clear nights, the stars.'],
-                ['Bring your dog', 'Most are pet friendly, with room for your dog to run around.'],
-                ['Up to 14 guests', 'From cabins for two to whole houses for family or a group of friends.'],
-              ]
-            : [
-                ['Fogata y jacuzzi', 'Asador y fogata en todas. Varias tienen jacuzzi privado o tina de madera al aire libre.'],
-                ['Techo de cristal', 'En las Glasshouse duermes viendo las copas de los pinos y, si está despejado, las estrellas.'],
-                ['Trae a tu perro', 'La mayoría son pet friendly, con terreno para que corra sin preocuparte.'],
-                ['Hasta 14 personas', 'Hay cabañas para dos y casas completas para la familia o el grupo de amigos.'],
-              ]
-          ).map(([t, d], i) => (
-            <div
-              key={t}
-              className={FOUR_CLS[i]}
-            >
-              <h3 className="font-poster text-[22px] leading-none md:text-[28px]">{t}</h3>
-              <p className="mt-4 text-[15px] leading-relaxed text-[#6f6d5c] md:text-base">{d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {properties && properties.length > 0 && (
+        <section id="calendario-disponibilidad" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-14 pb-16 md:px-10 md:pt-20 md:pb-20">
+          <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Fechas libres', 'Open dates')}</h2>
+            <p className="max-w-[26em] text-[#6f6d5c]">{t('Lo oscuro ya está reservado. Toca una cabaña para ver su calendario completo.', 'Dark days are already booked. Tap a cabin to see its full calendar.')}</p>
+          </div>
+          <div className="rounded-lg border border-[#e6e0d3] bg-white p-4 sm:p-6">
+            <PublicAvailabilityGrid
+              properties={typedProperties.filter((p) => !p.hide_calendar).map((p) => ({
+                id: p.id,
+                slug: p.slug,
+                name: p.name,
+                cover_photo_url: coverByProperty.get(p.id) ?? null,
+                whatsapp: p.booking_mode === 'whatsapp',
+              }))}
+              windowStart={availabilityStart}
+              windowEnd={availabilityEnd}
+              blockedDates={availabilityBlocked ?? []}
+            />
+          </div>
+        </section>
+      )}
 
-      {/* Historia */}
-      <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-24 md:grid-cols-2 md:gap-20 md:px-10 md:pb-32">
-        <div>
-          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Hecho para bajar el ritmo', 'Made for slowing down')}</h2>
-          <p className="mt-8 max-w-[34em] text-lg leading-[1.75] text-[#6f6d5c] md:text-[19px]">
-            {t(
-              'Tomas el café en la terraza con la niebla todavía entre los árboles. Por la tarde visitas los Prismas Basálticos o la Peña del Aire, y en la noche prendes la fogata y no hay más plan que ese.',
-              'Coffee on the terrace while the mist still hangs in the trees. In the afternoon you visit the Basaltic Prisms or Peña del Aire, and at night you light the campfire and that’s the whole plan.'
-            )}
-          </p>
-          <p className="mt-5 max-w-[34em] text-lg leading-[1.75] text-[#6f6d5c] md:text-[19px]">
-            {t(
-              'Reservas directo con nosotros: sin comisiones de intermediarios, con el precio total desde el principio y alguien que te contesta por WhatsApp.',
-              'You book directly with us: no middleman fees, the full price upfront and a real person answering you on WhatsApp.'
-            )}
-          </p>
-        </div>
-        {storyPhoto && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={optimizedImage(storyPhoto, 1080)} alt="" loading="lazy" className="aspect-[4/5] w-full rounded-md object-cover" />
-        )}
-      </section>
 
-      <main id="resultados" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pb-24 md:px-10 md:pb-32">
+      <main id="resultados" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pb-8 md:px-10 md:pb-12">
         {!properties || properties.length === 0 ? (
           <p className="text-stone text-sm">{t('Todavía no hay cabañas publicadas.', 'No cabins published yet.')}</p>
         ) : (
@@ -565,6 +538,11 @@ export default async function Home({
                         <div className="flex h-full w-full items-center justify-center text-xs text-stone">{t('Sin foto', 'No photo')}</div>
                       )}
                       {property.for_sale && <ForSaleBadge en={lang === 'en'} className="top-3 left-3 w-16" />}
+                      {jacuzziPropertyIds.has(property.id) && (
+                        <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[13px] font-semibold text-navy-deep shadow-sm backdrop-blur-sm">
+                          {t('♨ Con jacuzzi', '♨ Hot tub')}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-5 flex items-baseline justify-between gap-3">
                       <h3 className="font-poster text-2xl leading-none">{property.name}</h3>
@@ -714,6 +692,58 @@ export default async function Home({
         )}
       </main>
 
+      {/* Cuatro razones */}
+      <section className="mx-auto max-w-[1240px] px-5 py-20 md:px-10 md:py-28">
+        <div className="grid grid-cols-2 gap-y-10 lg:grid-cols-4">
+          {(lang === 'en'
+            ? [
+                ['Campfire & hot tub', 'Grill and firepit at every cabin. Several have a private hot tub or outdoor wooden tub.'],
+                ['Glass roof', 'In the Glasshouses you fall asleep looking at the pine tops and, on clear nights, the stars.'],
+                ['Bring your dog', 'Most are pet friendly, with room for your dog to run around.'],
+                ['Up to 14 guests', 'From cabins for two to whole houses for family or a group of friends.'],
+              ]
+            : [
+                ['Fogata y jacuzzi', 'Asador y fogata en todas. Varias tienen jacuzzi privado o tina de madera al aire libre.'],
+                ['Techo de cristal', 'En las Glasshouse duermes viendo las copas de los pinos y, si está despejado, las estrellas.'],
+                ['Trae a tu perro', 'La mayoría son pet friendly, con terreno para que corra sin preocuparte.'],
+                ['Hasta 14 personas', 'Hay cabañas para dos y casas completas para la familia o el grupo de amigos.'],
+              ]
+          ).map(([t, d], i) => (
+            <div
+              key={t}
+              className={FOUR_CLS[i]}
+            >
+              <h3 className="font-poster text-[22px] leading-none md:text-[28px]">{t}</h3>
+              <p className="mt-4 text-[15px] leading-relaxed text-[#6f6d5c] md:text-base">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Historia */}
+      <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-24 md:grid-cols-2 md:gap-20 md:px-10 md:pb-32">
+        <div>
+          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Hecho para bajar el ritmo', 'Made for slowing down')}</h2>
+          <p className="mt-8 max-w-[34em] text-lg leading-[1.75] text-[#6f6d5c] md:text-[19px]">
+            {t(
+              'Tomas el café en la terraza con la niebla todavía entre los árboles. Por la tarde visitas los Prismas Basálticos o la Peña del Aire, y en la noche prendes la fogata y no hay más plan que ese.',
+              'Coffee on the terrace while the mist still hangs in the trees. In the afternoon you visit the Basaltic Prisms or Peña del Aire, and at night you light the campfire and that’s the whole plan.'
+            )}
+          </p>
+          <p className="mt-5 max-w-[34em] text-lg leading-[1.75] text-[#6f6d5c] md:text-[19px]">
+            {t(
+              'Reservas directo con nosotros: sin comisiones de intermediarios, con el precio total desde el principio y alguien que te contesta por WhatsApp.',
+              'You book directly with us: no middleman fees, the full price upfront and a real person answering you on WhatsApp.'
+            )}
+          </p>
+        </div>
+        {storyPhoto && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={optimizedImage(storyPhoto, 1080)} alt="" loading="lazy" className="aspect-[4/5] w-full rounded-md object-cover" />
+        )}
+      </section>
+
+
       {/* Un día en Huasca + mosaico de fotos a todo lo ancho */}
       {mosaic.every(Boolean) && (
         <section aria-labelledby="dia">
@@ -734,29 +764,6 @@ export default async function Home({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={optimizedImage(mosaic[3]!, 1080)} alt="" loading="lazy" className="hidden aspect-square w-full object-cover md:block" />
             </div>
-          </div>
-        </section>
-      )}
-
-      {properties && properties.length > 0 && (
-        <section id="calendario-disponibilidad" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 py-24 md:px-10 md:py-32">
-          <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Fechas libres', 'Open dates')}</h2>
-            <p className="max-w-[26em] text-[#6f6d5c]">{t('Lo oscuro ya está reservado. Toca una cabaña para ver su calendario completo.', 'Dark days are already booked. Tap a cabin to see its full calendar.')}</p>
-          </div>
-          <div className="rounded-lg border border-[#e6e0d3] bg-white p-4 sm:p-6">
-            <PublicAvailabilityGrid
-              properties={typedProperties.filter((p) => !p.hide_calendar).map((p) => ({
-                id: p.id,
-                slug: p.slug,
-                name: p.name,
-                cover_photo_url: coverByProperty.get(p.id) ?? null,
-                whatsapp: p.booking_mode === 'whatsapp',
-              }))}
-              windowStart={availabilityStart}
-              windowEnd={availabilityEnd}
-              blockedDates={availabilityBlocked ?? []}
-            />
           </div>
         </section>
       )}
