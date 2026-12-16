@@ -3,7 +3,8 @@ import Image from 'next/image'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getHomeCatalog } from '@/lib/home-catalog'
 import { recomputeCalendarRange, nightsBetween, isWeekendNight } from '@/lib/calendar'
-import { parseGuestsFromParams, fitsProperty, occupantsFor, guestsSummary } from '@/lib/occupancy'
+import { parseGuestsFromParams, fitsProperty, occupantsFor, guestsSummary, type GuestCounts } from '@/lib/occupancy'
+import { splitGuests, usefulCombos } from '@/lib/group-split'
 import CompactSearchForm from '@/components/CompactSearchForm'
 import HeroSearchForm from '@/components/HeroSearchForm'
 import ScrollHeader from '@/components/ScrollHeader'
@@ -221,6 +222,33 @@ export default async function Home({
     }
   }
 
+  // Precio de una cabaña para ciertos huéspedes con las tarifas de esas
+  // noches (misma cuenta que getBookingQuote).
+  const quoteFor = (property: (typeof typedProperties)[number], g: GuestCounts) => {
+    const dayMap = dayMapByProperty.get(property.id)
+    const blockedDates = blockedByProperty.get(property.id)
+    const occupants = occupantsFor(property, g)
+    const minGuestsMap = minGuestsByProperty.get(property.id)
+    let total = 0
+    let minNightsRequired = property.min_nights
+    let isFree = true
+    for (const date of nights) {
+      if (blockedDates?.has(date)) isFree = false
+      const minGuests = Math.min(minGuestsMap?.get(date) ?? 0, property.capacity)
+      const extraGuests = Math.max(0, Math.max(occupants, minGuests) - property.base_occupancy)
+      const cd = dayMap?.get(date)
+      if (cd) {
+        total += Number(cd.price_mxn) + Number(cd.extra_guest_fee_mxn) * extraGuests
+        minNightsRequired = Math.max(minNightsRequired, cd.min_nights)
+      } else {
+        const base = isWeekendNight(date) ? property.weekend_price_mxn : property.weekday_price_mxn
+        total += Number(base) + Number(property.extra_guest_fee_mxn) * extraGuests
+      }
+    }
+    if (property.pet_friendly && g.pets > 0) total += Number(property.pet_fee_mxn ?? 0) * g.pets
+    return { total, isFree, minNightsRequired, minNightsOk: nights.length >= minNightsRequired }
+  }
+
   const results = typedProperties
     .map((property) => {
       const fitsGuests = fitsProperty(property, guests)
@@ -288,6 +316,26 @@ export default async function Home({
           const j = Math.floor(Math.random() * (i + 1))
           ;[results[i], results[j]] = [results[j], results[i]]
     }
+
+  // Si el grupo no cabe en ninguna cabaña libre: combinaciones de 2 o 3
+  // cabañas del mismo sitio (properties.site_group) para dividirse.
+  type GroupCombo = { cabins: (typeof typedProperties)[number][]; split: GuestCounts[]; totals: number[]; total: number }
+  let groupCombos: GroupCombo[] = []
+  if (hasSearch && results.length === 0 && guests.adults >= 2) {
+    const candidates = typedProperties.filter((p) => {
+      if (p.booking_mode === 'whatsapp' || !(p as { site_group?: string | null }).site_group) return false
+      const q = quoteFor(p, { adults: 1, children: 0, infants: 0, pets: 0 })
+      return q.isFree && q.minNightsOk
+    }) as ((typeof typedProperties)[number] & { site_group: string | null })[]
+    groupCombos = usefulCombos(candidates, guests)
+      .map((cabins) => {
+        const split = splitGuests(cabins, guests)!
+        const totals = cabins.map((c, i) => quoteFor(c, split[i]).total)
+        return { cabins, split, totals, total: totals.reduce((s, x) => s + x, 0) }
+      })
+      .sort((a, b) => a.cabins.length - b.cabins.length || a.total - b.total)
+      .slice(0, 6)
+  }
 
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -563,7 +611,67 @@ export default async function Home({
                 )
               })}
             </div>
-            {hasSearch && results.length === 0 && (() => {
+            {groupCombos.length > 0 && (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="font-poster text-3xl">{t('Para dividirse en varias cabañas', 'Split across several cabins')}</h3>
+                  <p className="mt-2 max-w-2xl text-[#6f6d5c]">
+                    {t(
+                      `No hay una sola cabaña libre para ${guestsSummary(guests, lang)}, pero pueden quedarse en cabañas juntas, en el mismo lugar, y reservarlas en un solo pago.`,
+                      `There’s no single cabin free for ${guestsSummary(guests, lang)}, but you can stay in cabins next to each other and book them in one payment.`
+                    )}
+                  </p>
+                </div>
+                <div className="grid gap-6 md:grid-cols-2">
+                  {groupCombos.map((combo) => {
+                    const q = new URLSearchParams({
+                      ids: combo.cabins.map((c) => c.id).join(','),
+                      checkin: checkin!,
+                      checkout: checkout!,
+                      adults: String(guests.adults),
+                      children: String(guests.children),
+                      infants: String(guests.infants),
+                      pets: String(guests.pets),
+                    })
+                    return (
+                      <Link key={combo.cabins.map((c) => c.id).join('-')} href={L(`/reservar-grupo?${q.toString()}`)} className="group block rounded-lg border border-[#e6e0d3] bg-white p-4 hover:border-gold">
+                        <div className={`grid gap-1.5 ${combo.cabins.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                          {combo.cabins.map((c) => (
+                            <div key={c.id} className="aspect-[4/3] overflow-hidden rounded-md bg-[#e9e1d2]">
+                              {coverByProperty.get(c.id) && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={optimizedImage(coverByProperty.get(c.id), 384)} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        <h4 className="mt-4 font-poster text-xl leading-tight">{combo.cabins.map((c) => c.name).join(' + ')}</h4>
+                        <ul className="mt-2 space-y-0.5 text-sm text-[#6f6d5c]">
+                          {combo.cabins.map((c, i) => (
+                            <li key={c.id}>
+                              {c.name}: {guestsSummary(combo.split[i], lang)}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="mt-3 font-semibold">
+                          ${Math.round(combo.total).toLocaleString('es-MX')} MXN{' '}
+                          <span className="font-normal text-[#6f6d5c]">
+                            {t(
+                              `en total por ${nights.length} ${nights.length === 1 ? 'noche' : 'noches'}`,
+                              `total for ${nights.length} ${nights.length === 1 ? 'night' : 'nights'}`
+                            )}
+                          </span>
+                        </p>
+                        <span className="mt-3 inline-block rounded-full bg-navy-deep px-4 py-2 text-sm font-semibold text-cream group-hover:bg-navy">
+                          {t('Reservar juntas', 'Book together')}
+                        </span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            {hasSearch && results.length === 0 && groupCombos.length === 0 && (() => {
               const fmt = (d: string) =>
                 new Date(`${d}T12:00:00Z`).toLocaleDateString(dateLocale(lang), { day: 'numeric', month: 'long', timeZone: 'UTC' })
               const phoneDigits = (hostContact?.phone ?? '').replace(/\D/g, '')
