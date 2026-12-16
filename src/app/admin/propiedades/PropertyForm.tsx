@@ -28,6 +28,7 @@ export type PropertyRecord = {
   google_maps_link: string | null
   arrival_instructions?: string | null
   check_in_time?: string | null
+  site_group?: string | null
   check_out_time?: string | null
   lat: number | null
   lng: number | null
@@ -123,7 +124,9 @@ export default function PropertyForm({
   photos = [],
   beds = [],
   submitLabel,
+  siteGroups = [],
 }: {
+  siteGroups?: string[]
   action: Action
   amenities: Amenity[]
   property?: PropertyRecord
@@ -519,6 +522,25 @@ export default function PropertyForm({
               className={inputClass}
               placeholder="Ruta paso a paso con referencias claras, cómo es el camino, cómo reconocer la entrada y dónde estacionarse."
             />
+          </label>
+          <label className="sm:col-span-2">
+            <span className={labelClass}>Sitio (cabañas cercanas que se pueden reservar juntas)</span>
+            <input
+              name="site_group"
+              defaultValue={property?.site_group ?? ''}
+              list="site-groups"
+              className={inputClass}
+              placeholder="Ej. Glasshouses"
+            />
+            <datalist id="site-groups">
+              {(siteGroups ?? []).map((g) => (
+                <option key={g} value={g} />
+              ))}
+            </datalist>
+            <span className="mt-1 block text-xs text-stone">
+              Escribe el mismo nombre en las cabañas que están en el mismo lugar. Si un grupo no cabe en una sola cabaña, el buscador le
+              ofrece 2 o 3 cabañas del mismo sitio para reservarlas juntas en un solo pago. Déjalo vacío para no combinarla.
+            </span>
           </label>
           <label>
             <span className={labelClass}>Hora de entrada (desde)</span>
