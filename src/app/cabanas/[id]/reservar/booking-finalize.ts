@@ -41,6 +41,8 @@ export type FinalizeBookingInput = {
   // vuelve a validar y calcular aquí mismo, nunca se confía en un monto que
   // haya calculado el cliente o una llamada anterior.
   discountCode?: string
+  // Reserva de varias cabañas en un solo pago: todas comparten este id.
+  groupId?: string
 }
 
 export type FinalizeBookingResult =
@@ -59,7 +61,7 @@ export async function finalizeBooking(
   supabase: SupabaseClient,
   input: FinalizeBookingInput
 ): Promise<FinalizeBookingResult> {
-  const { property, hostId, checkin, checkout, guests, guestInfo, provider, providerFields, totalCharged, addonItems, discountCode } = input
+  const { property, hostId, checkin, checkout, guests, guestInfo, provider, providerFields, totalCharged, addonItems, discountCode, groupId } = input
 
   const quote = await getBookingQuote(supabase, property, checkin, checkout, guests)
 
@@ -117,6 +119,7 @@ export async function finalizeBooking(
       discount_code_id: discountCodeId,
       discount_code: discountCodeText,
       discount_amount_mxn: discountAmount,
+      group_booking_id: groupId ?? null,
       ...providerFields,
     })
     .select('id')
