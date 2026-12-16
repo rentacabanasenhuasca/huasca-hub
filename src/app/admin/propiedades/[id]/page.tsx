@@ -31,6 +31,10 @@ export default async function EditarPropiedadPage({
 
   if (!property) notFound()
 
+  // Nombres de sitio ya usados, para elegirlos al escribir.
+  const { data: siteRows } = await supabase.from('properties').select('site_group').eq('host_id', host.id).not('site_group', 'is', null)
+  const siteGroups = [...new Set((siteRows ?? []).map((r) => String(r.site_group)).filter(Boolean))].sort()
+
   const [{ data: amenities }, { data: propertyAmenities }, { data: photos }, { data: beds }, { data: icalSources }, { data: emailTemplates }] =
     await Promise.all([
       supabase.from('amenities').select('id, category, label, sort_order').order('category').order('sort_order'),
@@ -135,6 +139,7 @@ export default async function EditarPropiedadPage({
         photos={photos ?? []}
         beds={(beds ?? []) as BedRecord[]}
         submitLabel="Guardar cambios"
+        siteGroups={siteGroups}
       />
 
       <div className="mt-6">
