@@ -37,7 +37,9 @@ async function processorFeeFor(
       const charge = pi.latest_charge as { balance_transaction?: { fee?: number } | string | null } | string | null
       const bt = charge && typeof charge === 'object' ? charge.balance_transaction : null
       if (bt && typeof bt === 'object' && typeof bt.fee === 'number') {
-        const fee = bt.fee / 100
+        // Si el pago cubrió varias cabañas, a esta reserva le toca su parte.
+        const share = pi.amount > 0 ? Math.min(1, total / (pi.amount / 100)) : 1
+        const fee = Math.round((bt.fee / 100) * share * 100) / 100
         await supabase.from('bookings').update({ stripe_fee_mxn: fee }).eq('id', b.id)
         return { fee, exact: true }
       }
