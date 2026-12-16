@@ -34,11 +34,28 @@ export default async function ReservaConfirmadaPage({
     ? (
         await supabase
           .from('bookings')
-          .select('id, guest_name, check_in, check_out, property_id, total_price_mxn, properties ( name )')
+          .select('id, guest_name, check_in, check_out, property_id, total_price_mxn, group_booking_id, properties ( name )')
           .eq('id', bookingId)
           .maybeSingle()
       ).data
     : null
+
+  // Reserva de varias cabañas juntas: se muestran todas y el total.
+  const groupRows =
+    booking?.group_booking_id
+      ? (
+          await supabase
+            .from('bookings')
+            .select('total_price_mxn, properties ( name )')
+            .eq('group_booking_id', booking.group_booking_id)
+            .eq('status', 'confirmed')
+        ).data ?? []
+      : []
+  const groupNames = groupRows
+    .map((r) => ((Array.isArray(r.properties) ? r.properties[0] : r.properties) as { name: string } | null)?.name)
+    .filter(Boolean)
+    .join(' + ')
+  const groupTotal = groupRows.reduce((s, r) => s + Number(r.total_price_mxn ?? 0), 0)
 
   const property = booking
     ? Array.isArray(booking.properties)
@@ -49,7 +66,7 @@ export default async function ReservaConfirmadaPage({
   return (
     <div className="font-body min-h-full bg-cream flex flex-col">
       {booking && (
-        <TrackPurchase bookingId={booking.id} propertyId={booking.property_id} value={booking.total_price_mxn} />
+        <TrackPurchase bookingId={booking.id} propertyId={booking.property_id} value={groupRows.length > 1 ? groupTotal : booking.total_price_mxn} />
       )}
       <div className="px-4 pt-4">
         <div className="max-w-md mx-auto flex justify-center">
@@ -78,7 +95,7 @@ export default async function ReservaConfirmadaPage({
             <p className="text-sm text-stone mt-3">
               {property?.name ? (
                 <>
-                  {t('Tu estancia en', 'Your stay at')} <strong className="text-navy-deep">{property.name}</strong> {t('del', 'from')}{' '}
+                  {t('Tu estancia en', 'Your stay at')} <strong className="text-navy-deep">{groupRows.length > 1 ? groupNames : property.name}</strong> {t('del', 'from')}{' '}
                   <strong className="text-navy-deep">{booking.check_in}</strong> {t('al', 'to')}{' '}
                   <strong className="text-navy-deep">{booking.check_out}</strong> {t('quedó lista.', 'is all set.')}
                 </>
