@@ -9,6 +9,7 @@ import CompactSearchForm from '@/components/CompactSearchForm'
 import HeroSearchForm from '@/components/HeroSearchForm'
 import ScrollHeader from '@/components/ScrollHeader'
 import ShareSearchLink from '@/components/ShareSearchLink'
+import ScrollToResults from '@/components/ScrollToResults'
 import PublicAvailabilityGrid from '@/components/PublicAvailabilityGrid'
 import HeroCarousel from '@/components/HeroCarousel'
 import ForSaleBadge from '@/components/ForSaleBadge'
@@ -392,6 +393,31 @@ export default async function Home({
     action: `${L(HOME_PATH)}#resultados`,
   }
 
+  const calendarSection = (
+    properties && properties.length > 0 && (
+      <section id="calendario-disponibilidad" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-14 pb-16 md:px-10 md:pt-20 md:pb-20">
+        <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Fechas libres', 'Open dates')}</h2>
+          <p className="max-w-[26em] text-[#6f6d5c]">{t('Lo oscuro ya está reservado. Toca una cabaña para ver su calendario completo.', 'Dark days are already booked. Tap a cabin to see its full calendar.')}</p>
+        </div>
+        <div className="rounded-lg border border-[#e6e0d3] bg-white p-4 sm:p-6">
+          <PublicAvailabilityGrid
+            properties={typedProperties.filter((p) => !p.hide_calendar).map((p) => ({
+              id: p.id,
+              slug: p.slug,
+              name: p.name,
+              cover_photo_url: coverByProperty.get(p.id) ?? null,
+              whatsapp: p.booking_mode === 'whatsapp',
+            }))}
+            windowStart={availabilityStart}
+            windowEnd={availabilityEnd}
+            blockedDates={availabilityBlocked ?? []}
+          />
+        </div>
+      </section>
+    )
+  )
+
   return (
     <div className="font-body min-h-full bg-[#f8f6f1] text-navy-deep">
       <script
@@ -464,31 +490,10 @@ export default async function Home({
         </div>
       </section>
 
-      {properties && properties.length > 0 && (
-        <section id="calendario-disponibilidad" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-14 pb-16 md:px-10 md:pt-20 md:pb-20">
-          <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <h2 className="font-poster text-[clamp(40px,5vw,64px)] leading-[0.95]">{t('Fechas libres', 'Open dates')}</h2>
-            <p className="max-w-[26em] text-[#6f6d5c]">{t('Lo oscuro ya está reservado. Toca una cabaña para ver su calendario completo.', 'Dark days are already booked. Tap a cabin to see its full calendar.')}</p>
-          </div>
-          <div className="rounded-lg border border-[#e6e0d3] bg-white p-4 sm:p-6">
-            <PublicAvailabilityGrid
-              properties={typedProperties.filter((p) => !p.hide_calendar).map((p) => ({
-                id: p.id,
-                slug: p.slug,
-                name: p.name,
-                cover_photo_url: coverByProperty.get(p.id) ?? null,
-                whatsapp: p.booking_mode === 'whatsapp',
-              }))}
-              windowStart={availabilityStart}
-              windowEnd={availabilityEnd}
-              blockedDates={availabilityBlocked ?? []}
-            />
-          </div>
-        </section>
-      )}
+      {!hasSearch && calendarSection}
 
-
-      <main id="resultados" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pb-8 md:px-10 md:pb-12">
+      {hasSearch && <ScrollToResults />}
+      <main id="resultados" className={`mx-auto max-w-[1240px] scroll-mt-24 px-5 pb-8 md:px-10 md:pb-12 ${hasSearch ? 'pt-14 md:pt-20' : ''}`}>
         {!properties || properties.length === 0 ? (
           <p className="text-stone text-sm">{t('Todavía no hay cabañas publicadas.', 'No cabins published yet.')}</p>
         ) : (
@@ -691,6 +696,8 @@ export default async function Home({
           </>
         )}
       </main>
+
+      {hasSearch && calendarSection}
 
       {/* Cuatro razones */}
       <section className="mx-auto max-w-[1240px] px-5 py-20 md:px-10 md:py-28">
