@@ -361,6 +361,21 @@ export default async function Home({
       addressRegion: 'Hidalgo',
       addressCountry: 'MX',
     },
+    // Teléfono/WhatsApp del host (de /admin/configuracion): que las IAs y
+    // Google puedan dar un dato de contacto al recomendar el lugar.
+    ...(hostContact.phone ? { telephone: hostContact.phone } : {}),
+    ...(hostContact.phone
+      ? {
+          contactPoint: {
+            '@type': 'ContactPoint',
+            contactType: 'reservations',
+            telephone: hostContact.phone,
+            availableLanguage: ['es', 'en'],
+          },
+        }
+      : {}),
+    currenciesAccepted: 'MXN',
+    petsAllowed: true,
     makesOffer: typedProperties.map((p) => ({
       '@type': 'Offer',
       name: p.name,

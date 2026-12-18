@@ -320,6 +320,24 @@ export default async function CabanaPage({
     })),
     occupancy: { '@type': 'QuantitativeValue', maxValue: property.capacity },
     priceRange: `$${property.weekday_price_mxn} - $${property.weekend_price_mxn} MXN`,
+    // Precio "desde" como oferta: así la IA puede citar cuánto cuesta.
+    ...(property.weekday_price_mxn
+      ? {
+          makesOffer: {
+            '@type': 'Offer',
+            url: `${SITE_URL}${L(`/cabanas/${property.slug}`)}`,
+            priceCurrency: 'MXN',
+            price: Number(property.weekday_price_mxn),
+            priceSpecification: {
+              '@type': 'UnitPriceSpecification',
+              price: Number(property.weekday_price_mxn),
+              priceCurrency: 'MXN',
+              unitText: t('noche (desde)', 'night (from)'),
+            },
+          },
+        }
+      : {}),
+    containedInPlace: { '@type': 'Place', name: 'Huasca de Ocampo, Hidalgo, México' },
   }
 
   return (

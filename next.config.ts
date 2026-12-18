@@ -23,6 +23,33 @@ const legacyRedirects: Record<string, string> = {
   "/cabanas/glasshouse-natural-copia": "/cabanas/glasshouse-diseno",
   "/cabanas/glasshouse-natural-copia-copia": "/cabanas/glasshouse-arte",
   "/cabanas/glasshouse-natural-copia-copia-copia": "/cabanas/glasshouse-galeria",
+  // Páginas de las Glasshouse cuando se llamaban "Bosquecielo" (dic-2026:
+  // seguían saliendo en buscadores y daban 404)
+  "/bosquecielo-arte": "/cabanas/glasshouse-arte",
+  "/bosquecielodiseno": "/cabanas/glasshouse-diseno",
+  "/bosquecielo-diseno": "/cabanas/glasshouse-diseno",
+  "/bosquecielo-galeria": "/cabanas/glasshouse-galeria",
+  "/bosquecielo-natural": "/cabanas/glasshouse-natural",
+  "/bosquecielo-glasshouse-finlandia": "/cabanas/glasshouse-finlandia",
+  "/bosquecielo-glasshouse-islandia": "/cabanas/glasshouse-islandia",
+  // Otras cabañas del WordPress viejo (slugs del menú anterior)
+  "/cozy-cabin": "/cabanas/cozy-cabin",
+  "/a-frame-house": "/cabanas/a-frame-house",
+  "/habitacion-azul": "/cabanas/habitacion-azul",
+  // Cabañas que ya no se rentan → página más parecida
+  "/quinta-valhalla": "/cabanas-para-grupos-huasca-de-ocampo",
+  "/cabana-gretel": "/cabanas-romanticas-huasca-de-ocampo",
+  // Páginas generales del WordPress viejo
+  "/lugarescercanos": "/que-hacer-en-huasca-de-ocampo",
+  "/lugares-cercanos": "/que-hacer-en-huasca-de-ocampo",
+  "/rooms-2": "/",
+  "/our-rooms": "/",
+  "/contacto": "/",
+  "/nosotros": "/",
+  "/faq": "/",
+  "/pagina-de-reserva": "/",
+  "/chalet-en-huasca": "/",
+  "/studio-condesa": "/",
   // Páginas viejas sin equivalente directo → portada
   "/cabanagretel": "/",
   "/elementor-3836": "/",
@@ -44,14 +71,21 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2678400,
   },
   async redirects() {
-    return Object.entries(legacyRedirects).flatMap(([source, destination]) => [
-      { source, destination, permanent: true },
-      { source: `${source}/`, destination, permanent: true },
-      // Subpáginas de las cabañas renombradas (p. ej. .../reservar)
-      ...(source.startsWith("/cabanas/")
-        ? [{ source: `${source}/:path+`, destination: `${destination}/:path+`, permanent: true }]
-        : []),
-    ]);
+    return Object.entries(legacyRedirects).flatMap(([source, destination]) => {
+      // El sitio viejo también tenía todo bajo /en/...: esas URLs van a la
+      // versión en inglés de la página nueva.
+      const enDestination = destination === "/" ? "/en" : `/en${destination}`;
+      return [
+        { source, destination, permanent: true },
+        { source: `${source}/`, destination, permanent: true },
+        { source: `/en${source}`, destination: enDestination, permanent: true },
+        { source: `/en${source}/`, destination: enDestination, permanent: true },
+        // Subpáginas de las cabañas renombradas (p. ej. .../reservar)
+        ...(source.startsWith("/cabanas/")
+          ? [{ source: `${source}/:path+`, destination: `${destination}/:path+`, permanent: true }]
+          : []),
+      ];
+    });
   },
 };
 

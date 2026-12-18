@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { createServiceClient } from '@/lib/supabase/service'
 import { SITE_URL } from '@/lib/site'
 import { LANDINGS } from '@/lib/seo-landings'
+import { withLang } from '@/lib/i18n'
 
 // Sitemap dinámico: se regenera solo cuando cambian las cabañas publicadas,
 // sin tener que tocar código cada vez que se agrega/quita una propiedad.
@@ -39,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  return [
+  const spanish: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
       lastModified: new Date(),
@@ -81,4 +82,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...propertyEntries,
     ...saleEntries,
   ]
+
+  // Cada página existe en español y en inglés (/en/...). Listamos las dos y
+  // le decimos al buscador que son la misma página en dos idiomas
+  // (hreflang), para que Google/Bing —y las IAs que usan esos índices—
+  // descubran también la versión en inglés y no las traten como duplicadas.
+  return spanish.flatMap((entry) => {
+    const path = entry.url.slice(SITE_URL.length) || '/'
+    const enUrl = `${SITE_URL}${withLang('en', path)}`
+    const alternates = { languages: { 'es-MX': entry.url, en: enUrl, 'x-default': entry.url } }
+    return [
+      { ...entry, alternates },
+      { ...entry, url: enUrl, alternates },
+    ]
+  })
 }
