@@ -361,6 +361,15 @@ export default async function Home({
       addressRegion: 'Hidalgo',
       addressCountry: 'MX',
     },
+    // Ubicación (la misma del Perfil de Empresa en Google) y perfiles
+    // oficiales: ayudan a Google y a las IAs a unir el sitio con la ficha de
+    // Maps y las redes, y a tratarlos como un solo negocio.
+    geo: { '@type': 'GeoCoordinates', latitude: 20.198174, longitude: -98.602078 },
+    hasMap: 'https://www.google.com/maps/place/?q=place_id:ChIJzQjel0AH0YUR0dDlTAv-Nss',
+    sameAs: [
+      'https://www.instagram.com/huascaretreats/',
+      'https://www.google.com/maps/place/?q=place_id:ChIJzQjel0AH0YUR0dDlTAv-Nss',
+    ],
     // Teléfono/WhatsApp del host (de /admin/configuracion): que las IAs y
     // Google puedan dar un dato de contacto al recomendar el lugar.
     ...(hostContact.phone ? { telephone: hostContact.phone } : {}),

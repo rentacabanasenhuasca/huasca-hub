@@ -11,6 +11,8 @@ export type LandingProperty = {
   capacity: number
   pet_friendly: boolean
   amenities: string[]
+  /** Precio entre semana "desde" (MXN). Opcional: solo lo usan algunos filtros. */
+  weekday_price_mxn?: number
 }
 
 export type LandingFaq = { q: string; a: string }
@@ -193,6 +195,85 @@ export const LANDINGS: Landing[] = [
       },
     ],
     filter: (p) => p.capacity >= 7,
+  },
+  {
+    slug: 'cabanas-con-techo-de-cristal-huasca-de-ocampo',
+    label: 'Cabañas con techo de cristal',
+    title: 'Cabañas con techo de cristal en Huasca de Ocampo',
+    description:
+      'Cabañas con techo de cristal en Huasca de Ocampo, Hidalgo: duerme viendo las estrellas en medio del bosque, a 2 horas de la CDMX. Reserva directo y sin comisiones.',
+    h1: 'Cabañas con techo de cristal en Huasca de Ocampo',
+    eyebrow: 'Duerme viendo las estrellas',
+    intro: [
+      'Las Glasshouse son cabañas con techo de cristal sobre la cama, en pleno bosque de Huasca de Ocampo. De día entra luz natural por todos lados y de noche, si el cielo está despejado, te duermes viendo las estrellas.',
+      'Hay versiones para parejas y para familias o grupos pequeños, y las de tabique tienen chimenea interior para las noches frías. Están a unas 2 horas de la Ciudad de México y se reservan directo con nosotros, con el precio total a la vista.',
+    ],
+    listHeading: 'Cabañas con techo de cristal disponibles',
+    faqs: [
+      {
+        q: '¿Todas las Glasshouse tienen techo de cristal?',
+        a: 'Sí, todas las Glasshouse tienen techo de cristal sobre la zona de la cama para que puedas ver el cielo desde adentro.',
+      },
+      {
+        q: '¿Hay privacidad en una cabaña con techo de cristal?',
+        a: 'El cristal está en el techo, mirando al cielo y a los árboles, así que la vista es hacia arriba y no hacia otras cabañas.',
+      },
+      {
+        q: '¿Cuál es mejor para el invierno?',
+        a: 'En invierno recomendamos las Glasshouse de tabique (Finlandia, Islandia, Noruega y Suecia), que tienen chimenea interior.',
+      },
+    ],
+    filter: (p) => /glasshouse|cristal/.test(text(p)),
+  },
+  {
+    slug: 'cabanas-economicas-huasca-de-ocampo',
+    label: 'Cabañas económicas',
+    title: 'Cabañas económicas en Huasca de Ocampo desde $1,100',
+    description:
+      'Cabañas económicas y baratas en Huasca de Ocampo, Hidalgo, a 2 horas de la CDMX: opciones para parejas y grupos pequeños con precio total a la vista. Reserva directo sin comisiones.',
+    h1: 'Cabañas económicas en Huasca de Ocampo',
+    eyebrow: 'Escápate al bosque sin gastar de más',
+    intro: [
+      'Una escapada a Huasca de Ocampo no tiene que ser cara. Estas son nuestras opciones con mejor precio, ideales para parejas o grupos pequeños que quieren bosque, fogata y descanso a 2 horas de la CDMX.',
+      'Al reservar directo con nosotros no pagas la comisión de plataformas como Airbnb o Booking, y ves el precio total desde el primer momento. Entre semana los precios son más bajos que en fin de semana.',
+    ],
+    listHeading: 'Cabañas con mejor precio',
+    faqs: [
+      {
+        q: '¿Cuál es la cabaña más barata?',
+        a: 'Las opciones con mejor precio son la Habitación Azul y el Pistache Camper, para 2 personas. El precio exacto depende de las fechas; búscalas en el sitio para ver el total.',
+      },
+      {
+        q: '¿Es más barato entre semana?',
+        a: 'Sí. Las noches de viernes y sábado tienen tarifa de fin de semana; de domingo a jueves el precio es menor.',
+      },
+    ],
+    filter: (p) => p.weekday_price_mxn != null && p.weekday_price_mxn <= 2300,
+  },
+  {
+    slug: 'cabanas-cerca-de-cdmx',
+    label: 'Cabañas cerca de la CDMX',
+    title: 'Cabañas cerca de la CDMX en el bosque de Huasca de Ocampo',
+    description:
+      'Cabañas cerca de la CDMX: a 2 horas en auto, en el bosque de Huasca de Ocampo, Hidalgo. Jacuzzi, chimenea, techo de cristal y pet friendly. Reserva directo.',
+    h1: 'Cabañas cerca de la CDMX',
+    eyebrow: 'A 2 horas de la Ciudad de México',
+    intro: [
+      'Si buscas cabañas cerca de la Ciudad de México para un fin de semana, Huasca de Ocampo es de los destinos más cercanos con bosque de verdad: unas 2 horas en auto por la autopista México-Pachuca.',
+      'Sales el viernes en la tarde y llegas a cenar frente a la chimenea o al jacuzzi. Tenemos cabañas para parejas, familias y grupos de hasta 14 personas, muchas pet friendly, con reserva directa y precio total a la vista.',
+    ],
+    listHeading: 'Cabañas a 2 horas de la CDMX',
+    faqs: [
+      {
+        q: '¿Cómo llego a Huasca desde la CDMX?',
+        a: 'En auto se toma la autopista México-Pachuca y después la carretera Pachuca-Tulancingo con desvío a Huasca; son unas 2 horas según el tráfico. También hay autobuses a Pachuca y de ahí a Huasca.',
+      },
+      {
+        q: '¿Vale la pena ir solo una noche?',
+        a: 'Sí, está lo bastante cerca para una noche. Entre semana puedes reservar una sola noche; algunas fechas de alta demanda piden mínimo de 2.',
+      },
+    ],
+    filter: () => true,
   },
   {
     slug: 'que-hacer-en-huasca-de-ocampo',

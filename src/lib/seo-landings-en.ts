@@ -141,6 +141,58 @@ const EN: Record<string, LandingText> = {
       },
     ],
   },
+  'cabanas-con-techo-de-cristal-huasca-de-ocampo': {
+    label: 'Glass-roof cabins',
+    title: 'Glass-roof cabins in Huasca de Ocampo',
+    description:
+      'Cabins with a glass roof in Huasca de Ocampo, Hidalgo: fall asleep under the stars in the forest, 2 hours from Mexico City. Book direct with no fees.',
+    h1: 'Glass-roof cabins in Huasca de Ocampo',
+    eyebrow: 'Sleep under the stars',
+    intro: [
+      'The Glasshouse cabins have a glass roof over the bed, right in the Huasca de Ocampo forest. By day they fill with natural light, and on clear nights you fall asleep looking at the stars.',
+      'There are versions for couples and for families or small groups, and the brick ones have an indoor fireplace for cold nights. They are about 2 hours from Mexico City and you book directly with us, with the total price upfront.',
+    ],
+    listHeading: 'Glass-roof cabins',
+    faqs: [
+      { q: 'Do all Glasshouse cabins have a glass roof?', a: 'Yes, every Glasshouse has a glass roof over the bed area so you can see the sky from inside.' },
+      { q: 'Is there privacy with a glass roof?', a: 'The glass is in the roof, facing the sky and the trees, so the view is upward and not toward other cabins.' },
+      { q: 'Which one is best in winter?', a: 'In winter we recommend the brick Glasshouses (Finlandia, Islandia, Noruega and Suecia), which have an indoor fireplace.' },
+    ],
+  },
+  'cabanas-economicas-huasca-de-ocampo': {
+    label: 'Budget cabins',
+    title: 'Budget cabins in Huasca de Ocampo from $1,100 MXN',
+    description:
+      'Affordable cabins in Huasca de Ocampo, Hidalgo, 2 hours from Mexico City: options for couples and small groups with the total price upfront. Book direct with no fees.',
+    h1: 'Budget cabins in Huasca de Ocampo',
+    eyebrow: 'A forest getaway that fits your budget',
+    intro: [
+      'A getaway to Huasca de Ocampo does not have to be expensive. These are our best-priced options, ideal for couples or small groups who want forest, a campfire and rest 2 hours from Mexico City.',
+      'Booking directly with us means no Airbnb or Booking fees, and you see the total price from the start. Weeknights cost less than weekends.',
+    ],
+    listHeading: 'Best-priced cabins',
+    faqs: [
+      { q: 'Which is the cheapest cabin?', a: 'Our best-priced options are Habitación Azul and Pistache Camper, for 2 people. The exact price depends on your dates; search them on the site to see the total.' },
+      { q: 'Is it cheaper on weeknights?', a: 'Yes. Friday and Saturday nights have weekend rates; Sunday to Thursday is cheaper.' },
+    ],
+  },
+  'cabanas-cerca-de-cdmx': {
+    label: 'Cabins near Mexico City',
+    title: 'Cabins near Mexico City in the Huasca de Ocampo forest',
+    description:
+      'Cabins near Mexico City: a 2-hour drive, in the forest of Huasca de Ocampo, Hidalgo. Hot tub, fireplace, glass roof and pet friendly. Book direct.',
+    h1: 'Cabins near Mexico City',
+    eyebrow: '2 hours from Mexico City',
+    intro: [
+      'If you are looking for cabins near Mexico City for a weekend, Huasca de Ocampo is one of the closest places with real forest: about 2 hours by car on the México-Pachuca highway.',
+      'Leave Friday afternoon and arrive in time for dinner by the fireplace or in the hot tub. We have cabins for couples, families and groups of up to 14, many pet friendly, with direct booking and the total price upfront.',
+    ],
+    listHeading: 'Cabins 2 hours from Mexico City',
+    faqs: [
+      { q: 'How do I get to Huasca from Mexico City?', a: 'By car, take the México-Pachuca highway and then the Pachuca-Tulancingo road with the turnoff to Huasca; about 2 hours depending on traffic. There are also buses to Pachuca and from there to Huasca.' },
+      { q: 'Is one night worth it?', a: 'Yes, it is close enough for one night. On weeknights you can book a single night; some high-demand dates require a 2-night minimum.' },
+    ],
+  },
   'que-hacer-en-huasca-de-ocampo': {
     label: 'Things to do in Huasca',
     title: 'Things to do in Huasca de Ocampo and where to stay',
