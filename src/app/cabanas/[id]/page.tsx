@@ -505,7 +505,7 @@ export default async function CabanaPage({
               />
               <label className="block">
                 <span className="block text-xs font-medium text-stone mb-1">{t('Huéspedes', 'Guests')}</span>
-                <GuestPicker defaultGuests={guests} petsAllowed={property.pet_friendly} submitOnChange />
+                <GuestPicker defaultGuests={guests} petsAllowed={property.pet_friendly} />
                 <span className="mt-1.5 block text-xs text-stone">
                   {t(
                     'Indica el número total de personas. El precio varía según cuántas sean, y si llegan más de las reservadas podría haber cargos extra o problemas con tu reserva.',

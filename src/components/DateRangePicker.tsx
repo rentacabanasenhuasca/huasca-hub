@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { todayInMexicoStr } from '@/lib/dates'
 import { useLang } from '@/components/LangProvider'
+import { useLiveSearch } from '@/lib/use-live-search'
 
 const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -68,6 +69,8 @@ export default function DateRangePicker({
   const [view, setView] = useState({ y: start.y, m: start.m })
   const rootRef = useRef<HTMLDivElement>(null)
   const blocked = useMemo(() => new Set(blockedDates ?? []), [blockedDates])
+  // Al elegir llegada y salida, el precio se recalcula solo.
+  useLiveSearch(rootRef, [checkin, checkout])
 
   // Con la llegada elegida (y sin salida), la salida no puede pasar de la
   // primera noche ocupada después de la llegada.

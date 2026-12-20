@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useLiveSearch } from '@/lib/use-live-search'
 import type { GuestCounts } from '@/lib/occupancy'
 import { guestsSummary } from '@/lib/occupancy'
 import { useLang } from '@/components/LangProvider'
@@ -11,15 +12,13 @@ import { useLang } from '@/components/LangProvider'
 export default function GuestPicker({
   defaultGuests,
   petsAllowed = true,
-  submitOnChange = false,
+  liveUpdate = true,
 }: {
   defaultGuests: GuestCounts
   // En la página de una cabaña que no acepta mascotas: no se pueden agregar.
   petsAllowed?: boolean
-  // En la página de una cabaña: al cerrar el selector con otro número de
-  // personas, se vuelve a calcular el precio solo. Así el botón "Reservar y
-  // pagar" nunca se queda con el número de personas anterior.
-  submitOnChange?: boolean
+  // Recalcular el precio en cuanto cambia el número de personas.
+  liveUpdate?: boolean
 }) {
   const lang = useLang()
   const en = lang === 'en'
@@ -27,42 +26,12 @@ export default function GuestPicker({
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // Siempre con el valor más reciente, para usarlo desde el listener de
-  // clic afuera sin volver a registrarlo en cada cambio.
-  const guestsRef = useRef(guests)
-  useEffect(() => {
-    guestsRef.current = guests
-  }, [guests])
-
-  const openRef = useRef(open)
-  useEffect(() => {
-    openRef.current = open
-  }, [open])
-
-  function close() {
-    if (!openRef.current) return
-    setOpen(false)
-    if (!submitOnChange) return
-    const g = guestsRef.current
-    const changed =
-      g.adults !== defaultGuests.adults ||
-      g.children !== defaultGuests.children ||
-      g.infants !== defaultGuests.infants ||
-      g.pets !== defaultGuests.pets
-    if (!changed) return
-    // Se espera a que React escriba los inputs ocultos antes de enviar.
-    const form = containerRef.current?.closest('form')
-    if (form) setTimeout(() => form.requestSubmit(), 0)
-  }
-  const closeRef = useRef(close)
-  useEffect(() => {
-    closeRef.current = close
-  })
+  useLiveSearch(containerRef, [guests], liveUpdate)
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        closeRef.current()
+        setOpen(false)
       }
     }
     document.addEventListener('mousedown', onClickOutside)
@@ -82,7 +51,7 @@ export default function GuestPicker({
 
       <button
         type="button"
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => setOpen((v) => !v)}
         className="w-full text-left rounded-xl border border-stone/25 bg-white px-3 py-2.5 text-sm text-navy-deep truncate focus:outline-none focus:ring-2 focus:ring-gold/50"
       >
         {guestsSummary(guests, lang)}
@@ -133,7 +102,7 @@ export default function GuestPicker({
           )}
           <button
             type="button"
-            onClick={close}
+            onClick={() => setOpen(false)}
             className="w-full rounded-full bg-navy px-4 py-2 text-sm font-medium text-cream hover:bg-navy-deep transition"
           >
             {en ? 'Done' : 'Listo'}
