@@ -77,6 +77,10 @@ export default function ReservarClient({
   const [petsPickingYes, setPetsPickingYes] = useState(false)
   const [petsUpdating, setPetsUpdating] = useState(false)
   const [noPetsAck, setNoPetsAck] = useState(false)
+  // Confirmación obligatoria del total de personas: el precio depende de
+  // cuántas sean, y así el huésped no puede decir después que eligió otro número.
+  const [guestsAck, setGuestsAck] = useState(false)
+  const totalPeople = guests.adults + guests.children
   useEffect(() => setPetsUpdating(false), [guests.pets, baseTotal])
   const petsAnswered = petFriendly ? guests.pets > 0 || petsSaidNo : noPetsAck
   // Cambiar el número de mascotas recalcula el total en el servidor.
@@ -588,6 +592,15 @@ export default function ReservarClient({
               </span>
             </label>
           )}
+          <label className="flex items-start gap-2 rounded-2xl border-2 border-gold/50 bg-gold/10 p-3 text-sm text-navy-deep">
+            <input type="checkbox" checked={guestsAck} onChange={(e) => setGuestsAck(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#a4512f]" />
+            <span>
+              {T(
+                `Confirmo que en total seremos ${totalPeople} ${totalPeople === 1 ? 'persona' : 'personas'} (${guests.adults} ${guests.adults === 1 ? 'adulto' : 'adultos'}${guests.children > 0 ? ` y ${guests.children} ${guests.children === 1 ? 'niño' : 'niños'}` : ''}${guests.infants > 0 ? `, más ${guests.infants} ${guests.infants === 1 ? 'bebé' : 'bebés'}` : ''}). Entiendo que el precio depende del número de personas. (obligatorio)`,
+                `I confirm we will be ${totalPeople} ${totalPeople === 1 ? 'guest' : 'guests'} in total (${guests.adults} ${guests.adults === 1 ? 'adult' : 'adults'}${guests.children > 0 ? ` and ${guests.children} ${guests.children === 1 ? 'child' : 'children'}` : ''}${guests.infants > 0 ? `, plus ${guests.infants} ${guests.infants === 1 ? 'infant' : 'infants'}` : ''}). I understand the price depends on the number of guests. (required)`
+              )}
+            </span>
+          </label>
           <textarea
             placeholder={
               guestInfo.occasion
@@ -605,7 +618,7 @@ export default function ReservarClient({
               saveCartAction(cartPayload())
               setConfirmed(true)
             }}
-            disabled={!infoComplete || missingAddonAnswers.length > 0 || !petsAnswered || petsUpdating}
+            disabled={!infoComplete || missingAddonAnswers.length > 0 || !petsAnswered || !guestsAck || petsUpdating}
             className="w-full rounded-full bg-navy px-4 py-2.5 text-sm font-medium text-cream hover:bg-navy-deep transition disabled:opacity-40"
           >
             {T('Continuar al pago', 'Continue to payment')}
@@ -613,6 +626,11 @@ export default function ReservarClient({
           {infoComplete && !petsAnswered && (
             <p className="text-xs text-burnt-orange text-center">
               {petFriendly ? T('Indica si viajas con mascotas para continuar.', 'Tell us whether you’re bringing pets to continue.') : T('Confirma que no llevarás mascotas para continuar.', 'Confirm you won’t bring pets to continue.')}
+            </p>
+          )}
+          {infoComplete && petsAnswered && !guestsAck && (
+            <p className="text-xs text-burnt-orange text-center">
+              {T('Confirma el número total de personas para continuar.', 'Confirm the total number of guests to continue.')}
             </p>
           )}
           {missingAddonAnswers.length > 0 && (

@@ -179,6 +179,27 @@ export default async function ReservarPage({
               <span>{guestsSummary(guests, lang)}</span>
             </div>
 
+            <div className="mb-4 mt-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-navy-deep">
+              <p className="font-semibold">
+                {t(
+                  `Estás reservando para ${guests.adults + guests.children} ${guests.adults + guests.children === 1 ? 'persona' : 'personas'}.`,
+                  `You are booking for ${guests.adults + guests.children} ${guests.adults + guests.children === 1 ? 'guest' : 'guests'}.`
+                )}
+              </p>
+              <p className="mt-1">
+                {t(
+                  'Revisa que sea el número total de personas que se van a hospedar: el precio depende de cuántas sean. Si llegan más personas de las reservadas, podría haber cargos extra o problemas con tu reserva.',
+                  'Please check this is the total number of people staying: the price depends on how many there are. If more people arrive than booked, there may be extra charges or issues with your booking.'
+                )}
+              </p>
+              <Link
+                href={L(`/cabanas/${property.slug}?checkin=${checkin}&checkout=${checkout}&adults=${guests.adults}&children=${guests.children}&infants=${guests.infants}&pets=${guests.pets}`)}
+                className="mt-2 inline-block font-medium underline underline-offset-2 hover:text-navy"
+              >
+                {t('Cambiar número de personas', 'Change number of guests')}
+              </Link>
+            </div>
+
             {quote!.minGuestsCharged && (
               <p className="mb-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-navy-deep">
                 {t(

@@ -11,10 +11,15 @@ import { useLang } from '@/components/LangProvider'
 export default function GuestPicker({
   defaultGuests,
   petsAllowed = true,
+  submitOnChange = false,
 }: {
   defaultGuests: GuestCounts
   // En la página de una cabaña que no acepta mascotas: no se pueden agregar.
   petsAllowed?: boolean
+  // En la página de una cabaña: al cerrar el selector con otro número de
+  // personas, se vuelve a calcular el precio solo. Así el botón "Reservar y
+  // pagar" nunca se queda con el número de personas anterior.
+  submitOnChange?: boolean
 }) {
   const lang = useLang()
   const en = lang === 'en'
@@ -22,10 +27,42 @@ export default function GuestPicker({
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
+  // Siempre con el valor más reciente, para usarlo desde el listener de
+  // clic afuera sin volver a registrarlo en cada cambio.
+  const guestsRef = useRef(guests)
+  useEffect(() => {
+    guestsRef.current = guests
+  }, [guests])
+
+  const openRef = useRef(open)
+  useEffect(() => {
+    openRef.current = open
+  }, [open])
+
+  function close() {
+    if (!openRef.current) return
+    setOpen(false)
+    if (!submitOnChange) return
+    const g = guestsRef.current
+    const changed =
+      g.adults !== defaultGuests.adults ||
+      g.children !== defaultGuests.children ||
+      g.infants !== defaultGuests.infants ||
+      g.pets !== defaultGuests.pets
+    if (!changed) return
+    // Se espera a que React escriba los inputs ocultos antes de enviar.
+    const form = containerRef.current?.closest('form')
+    if (form) setTimeout(() => form.requestSubmit(), 0)
+  }
+  const closeRef = useRef(close)
+  useEffect(() => {
+    closeRef.current = close
+  })
+
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false)
+        closeRef.current()
       }
     }
     document.addEventListener('mousedown', onClickOutside)
@@ -45,7 +82,7 @@ export default function GuestPicker({
 
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => (open ? close() : setOpen(true))}
         className="w-full text-left rounded-xl border border-stone/25 bg-white px-3 py-2.5 text-sm text-navy-deep truncate focus:outline-none focus:ring-2 focus:ring-gold/50"
       >
         {guestsSummary(guests, lang)}
@@ -53,6 +90,11 @@ export default function GuestPicker({
 
       {open && (
         <div className="absolute z-20 mt-2 left-0 w-72 max-w-[85vw] rounded-2xl border border-stone/10 bg-white shadow-xl shadow-navy-deep/10 p-4 space-y-4">
+          <p className="rounded-lg bg-gold/10 px-3 py-2 text-xs text-navy-deep">
+            {en
+              ? 'Count everyone who will stay, including children. The price depends on the number of guests.'
+              : 'Cuenta a todas las personas que se van a hospedar, incluidos los niños. El precio depende del número de personas.'}
+          </p>
           <Counter
             label={en ? 'Adults' : 'Adultos'}
             hint={en ? 'Ages 13+' : '13+ años'}
@@ -91,7 +133,7 @@ export default function GuestPicker({
           )}
           <button
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={close}
             className="w-full rounded-full bg-navy px-4 py-2 text-sm font-medium text-cream hover:bg-navy-deep transition"
           >
             {en ? 'Done' : 'Listo'}
