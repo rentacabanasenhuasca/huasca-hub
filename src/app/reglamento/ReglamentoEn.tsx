@@ -16,8 +16,9 @@ export default function ReglamentoEn() {
         <List
           items={[
             <>
-              <strong className="text-navy-deep">Check-in time:</strong> between 3:00 p.m. and 10:00 p.m. When you
-              arrive, you must notify the person in charge, since only guests with a confirmed booking are allowed in.
+              <strong className="text-navy-deep">Check-in time:</strong> between 3:00 p.m. and 10:00 p.m. at the
+              latest. If you will arrive after 10:00 p.m. you must let us know in advance; otherwise, the booking will
+              be marked as a no-show and the cabin will be released. When you arrive, you must notify the person in charge, since only guests with a confirmed booking are allowed in.
             </>,
             <>
               <strong className="text-navy-deep">Registration:</strong> most of our spaces have self check-in — make

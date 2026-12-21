@@ -31,8 +31,9 @@ export default async function ReglamentoPage() {
         <List
           items={[
             <>
-              <strong className="text-navy-deep">Hora de entrada:</strong> entre las 3:00 p.m. y las 10:00 p.m. Al
-              llegar, es necesario avisar al encargado correspondiente, ya que solo se permitirá el acceso a
+              <strong className="text-navy-deep">Hora de entrada:</strong> entre las 3:00 p.m. y las 10:00 p.m. como
+              máximo. Si va a llegar después de las 10:00 p.m. debe avisar con anticipación; de lo contrario, la
+              reserva se marcará como no show y se liberará el espacio. Al llegar, es necesario avisar al encargado correspondiente, ya que solo se permitirá el acceso a
               huéspedes con reservación confirmada.
             </>,
             <>
