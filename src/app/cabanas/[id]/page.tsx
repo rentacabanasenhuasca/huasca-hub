@@ -23,6 +23,8 @@ import HuascaMap from '@/components/HuascaMap'
 import { optimizedImage } from '@/lib/media'
 import ShareCabinLink from '@/components/ShareCabinLink'
 import { formatTime } from '@/lib/stay-times'
+import { getSitePoints } from '@/lib/site-points-cache'
+import { otherSites, formatDistance } from '@/lib/sites'
 import { getLang } from '@/lib/i18n-server'
 import { tr, withLang, langAlternates, pick, type Lang } from '@/lib/i18n'
 import { localizedLanding } from '@/lib/seo-landings-en'
@@ -189,6 +191,11 @@ export default async function CabanaPage({
   if (!preview && property.slug !== id) redirect(L(`/cabanas/${property.slug}`))
 
   const { photos, propertyAmenities, propertyBeds, host } = cabin!
+
+  // Lugar de la cabaña (sitio) y a qué distancia quedan los demás, para que
+  // nadie rente dos cabañas pensando que están juntas cuando no.
+  const siteName = ((property as { site_group?: string | null }).site_group ?? '').trim() || null
+  const siteOthers = siteName ? otherSites(siteName, await getSitePoints()) : []
 
   // En el mapa de la página solo aparece esta cabaña (más los lugares de la zona).
   const mapCabins =
@@ -432,6 +439,27 @@ export default async function CabanaPage({
               <strong>{formatTime((property.check_out_time as string | null) ?? '10:00', lang)}</strong>
             </p>
 
+            {siteName && (
+              <div className="mt-3 rounded-lg border border-[#e6e0d3] bg-white px-4 py-3 text-[15px] leading-snug text-[#4f4d40]">
+                <p>
+                  📍 {t('Esta cabaña está en ', 'This cabin is at ')}
+                  <strong>{siteName}</strong>.{' '}
+                  <a href="#ubicacion" className="font-semibold text-navy-deep underline underline-offset-4">{t('Ver mapa', 'See map')}</a>
+                </p>
+                {siteOthers.length > 0 && (
+                  <p className="mt-1 text-[14px] text-[#6f6d5c]">
+                    {t(
+                      'Nuestras cabañas están en varios lugares de Huasca. Si van a rentar más de una para estar juntos, elijan cabañas de ',
+                      'Our cabins are in several places around Huasca. If you are booking more than one to stay together, choose cabins at '
+                    )}
+                    <strong>{siteName}</strong>
+                    {t('. Otros lugares: ', '. Other places: ')}
+                    {siteOthers.map((o) => `${o.site} (${formatDistance(o.km, lang === 'en')})`).join(', ')}.
+                  </p>
+                )}
+              </div>
+            )}
+
             <ShareCabinLink title={property.name} en={lang === 'en'} className="mt-4" />
 
             {bedsByRoom.size > 0 && (
@@ -636,6 +664,13 @@ export default async function CabanaPage({
               <div id="ubicacion" className="mt-14 scroll-mt-24">
                 <h2 className="font-poster mb-3 text-[clamp(30px,3.4vw,40px)] leading-none">{t('Dónde está', 'Where it is')}</h2>
                 <p className="mb-5 text-[15px] text-[#6f6d5c]">
+                  {siteName && (
+                    <>
+                      {t('Está en ', 'It is at ')}
+                      <strong>{siteName}</strong>
+                      {'. '}
+                    </>
+                  )}
                   {t('A unos minutos del centro de Huasca. Toca los puntos del mapa para ver qué hay cerca.', 'A few minutes from downtown Huasca. Tap the map points to see what’s nearby.')}{' '}
                   <a href={`https://www.google.com/maps/dir/?api=1&destination=${property.lat},${property.lng}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-deep underline underline-offset-4">
                     {t('Cómo llegar en Google Maps', 'Directions in Google Maps')}
