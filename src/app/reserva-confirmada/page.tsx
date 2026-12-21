@@ -19,6 +19,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import TrackPurchase from '@/components/TrackPurchase'
 import { getLang } from '@/lib/i18n-server'
 import { tr, withLang } from '@/lib/i18n'
+import { lateArrivalNote } from '@/lib/stay-times'
 
 export default async function ReservaConfirmadaPage({
   searchParams,
@@ -103,6 +104,11 @@ export default async function ReservaConfirmadaPage({
                 t('Tu reserva quedó lista.', 'Your booking is all set.')
               )}{' '}
               {t('Te contactaremos por correo o WhatsApp con los detalles.', 'We’ll contact you by email or WhatsApp with the details.')}
+            </p>
+          ) : null}
+          {booking ? (
+            <p className="mt-3 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-navy-deep">
+              🕙 {lateArrivalNote(lang === 'en' ? 'en' : 'es')}
             </p>
           ) : (
             <p className="text-sm text-stone mt-3">
