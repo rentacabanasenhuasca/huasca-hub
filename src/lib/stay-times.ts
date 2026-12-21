@@ -31,5 +31,5 @@ export function lateArrivalNote(lang: 'es' | 'en' = 'es') {
   const t = formatTime(LATEST_ARRIVAL, lang)
   return lang === 'en'
     ? `Latest check-in is ${t}. If you will arrive later, let us know in advance on WhatsApp. If you don’t let us know, your booking will be marked as a no-show and the cabin will be released.`
-    : `La hora máxima de llegada es a las ${t}. Si vas a llegar después, avísanos antes por WhatsApp. Si no nos avisas, tu reserva se marcará como no show y se liberará el espacio.`
+    : `La hora máxima de llegada es a las ${t.endsWith('.') ? t : `${t}.`} Si vas a llegar después, avísanos antes por WhatsApp. Si no nos avisas, tu reserva se marcará como no show y se liberará el espacio.`
 }
