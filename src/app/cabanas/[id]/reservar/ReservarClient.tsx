@@ -11,6 +11,7 @@ import MercadoPagoPaymentForm from './MercadoPagoPaymentForm'
 import { trackMetaEvent } from '@/lib/meta-pixel'
 import { saveCartAction, markCartAction } from './cart-actions'
 import { useLang } from '@/components/LangProvider'
+import SiteConflictNotice from '@/components/SiteConflictNotice'
 import { withLang, errorText } from '@/lib/i18n'
 
 type Provider = 'stripe' | 'mercadopago'
@@ -474,6 +475,15 @@ export default function ReservarClient({
             value={guestInfo.phone}
             onChange={(e) => setGuestInfo({ ...guestInfoState, phone: e.target.value })}
             className="w-full rounded-xl border border-stone/25 px-3 py-2.5 text-sm text-navy-deep focus:outline-none focus:ring-2 focus:ring-gold/50"
+          />
+          <SiteConflictNotice
+            propertyId={propertyId}
+            checkin={checkin}
+            checkout={checkout}
+            email={guestInfo.email}
+            phone={guestInfo.phone}
+            en={en}
+            searchHref={withLang(lang, `/?checkin=${checkin}&checkout=${checkout}&adults=${guests.adults}&children=${guests.children}&infants=${guests.infants}&pets=${guests.pets}`)}
           />
           <div>
             <label htmlFor="occasion" className="mb-1 block text-xs font-medium text-stone">
