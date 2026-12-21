@@ -581,6 +581,9 @@ export default async function Home({
                         </span>
                       ) : null}
                     </div>
+                    {(property as { site_group?: string | null }).site_group && (
+                      <p className="mt-1 text-[14px] font-semibold text-[#4f4d40]">📍 {(property as { site_group?: string | null }).site_group}</p>
+                    )}
                     <p className="mt-2 text-[15px] text-[#6f6d5c]">
                       {t(`Hasta ${property.capacity} huéspedes, ${property.bedrooms} recámaras`, `Up to ${property.capacity} guests, ${property.bedrooms} ${property.bedrooms === 1 ? 'bedroom' : 'bedrooms'}`)}
                       {property.pet_friendly ? t(' · 🐾 Acepta mascotas', ' · 🐾 Pets welcome') : t(' · 🚫 Sin mascotas', ' · 🚫 No pets')}
@@ -653,6 +656,9 @@ export default async function Home({
                           ))}
                         </div>
                         <h4 className="mt-4 font-poster text-xl leading-tight">{combo.cabins.map((c) => c.name).join(' + ')}</h4>
+                        {(combo.cabins[0] as { site_group?: string | null } | undefined)?.site_group && (
+                          <p className="mt-1 text-[14px] font-semibold text-[#4f4d40]">📍 {t('Todas en ', 'All at ')}{(combo.cabins[0] as { site_group?: string | null }).site_group}</p>
+                        )}
                         <ul className="mt-2 space-y-0.5 text-sm text-[#6f6d5c]">
                           {combo.cabins.map((c, i) => (
                             <li key={c.id}>
