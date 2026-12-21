@@ -8,6 +8,7 @@ import { getBookingQuote, type QuoteProperty } from '@/lib/booking-quote'
 import ReservarClient from './ReservarClient'
 import { addonsAvailableFor } from '@/lib/addons'
 import { getLang } from '@/lib/i18n-server'
+import { lateArrivalNote } from '@/lib/stay-times'
 import { tr, withLang, pick } from '@/lib/i18n'
 
 export default async function ReservarPage({
@@ -205,6 +206,10 @@ export default async function ReservarPage({
                 {t('Cambiar número de personas', 'Change number of guests')}
               </Link>
             </div>
+
+            <p className="mb-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-navy-deep">
+              🕙 {lateArrivalNote(lang === 'en' ? 'en' : 'es')}
+            </p>
 
             {quote!.minGuestsCharged && (
               <p className="mb-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-navy-deep">
