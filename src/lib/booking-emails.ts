@@ -16,6 +16,7 @@ import { GUEST_EMAIL_BODY_EN, GUEST_EMAIL_SUBJECT_EN } from '@/lib/email-templat
 import { getStripe } from '@/lib/stripe'
 import { arrivalGuideText, hasArrivalGuide } from '@/lib/arrival-guide'
 import { formatTime } from '@/lib/stay-times'
+import { findSiteConflicts, formatDistance } from '@/lib/sites'
 
 // Comisión aproximada de Stripe México (3.6% + $3 + IVA), para cuando no se
 // puede leer la real (pagos viejos, Mercado Pago, etc.).
@@ -210,9 +211,9 @@ export async function sendBookingEmails(
     .from('bookings')
     .select(
       `id, guest_name, guest_email, guest_phone, guest_notes, guest_birthday, occasion, check_in, check_out, adults, children, infants,
-       pets, total_price_mxn, payment_provider, stripe_payment_intent_id, stripe_fee_mxn, partner_id, partner_payout_mxn, lang,
+       pets, total_price_mxn, payment_provider, stripe_payment_intent_id, stripe_fee_mxn, partner_id, partner_payout_mxn, lang, group_booking_id,
        partners ( name, email, phone, bank_name, bank_clabe ),
-       properties ( id, name, host_id, arrival_instructions, google_maps_link, check_in_time, check_out_time, hosts ( name, email, phone ) )`
+       properties ( id, name, host_id, arrival_instructions, google_maps_link, check_in_time, check_out_time, site_group, hosts ( name, email, phone ) )`
     )
     .eq('id', bookingId)
     .maybeSingle()
@@ -354,6 +355,50 @@ export async function sendBookingEmails(
       )
     : ''
 
+  // Lugar de la cabaña y aviso si el mismo huésped tiene otra cabaña en esas
+  // fechas en OTRO lugar (pasaba que rentaban dos pensando que estaban juntas).
+  const siteName = ((property as { site_group?: string | null }).site_group ?? '').trim() || null
+  const conflicts = await findSiteConflicts(supabase, {
+    email: booking.guest_email,
+    phone: booking.guest_phone,
+    checkIn: booking.check_in,
+    checkOut: booking.check_out,
+    site: siteName,
+    excludeBookingId: booking.id,
+    excludeGroupId: (booking as { group_booking_id?: string | null }).group_booking_id ?? null,
+  }).catch(() => [])
+  const escS = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+  const siteLine = (en: boolean) =>
+    siteName ? `<strong>📍 ${en ? 'Place' : 'Lugar'}:</strong> ${escS(data.property_name)} ${en ? 'is at' : 'está en'} <strong>${escS(siteName)}</strong>.` : ''
+  const conflictLine = (en: boolean) =>
+    conflicts.length === 0
+      ? ''
+      : `<strong>⚠️ ${en ? 'Heads up: your cabins are not in the same place' : 'Ojo: tus cabañas no están en el mismo lugar'}</strong><br />` +
+        conflicts
+          .map(
+            (c) =>
+              (en ? 'You also booked ' : 'También tienes reservada ') +
+              `<strong>${escS(c.propertyName)}</strong> (${c.checkIn} → ${c.checkOut}), ` +
+              (en ? 'which is at ' : 'que está en ') +
+              `<strong>${escS(c.site ?? (en ? 'another place' : 'otro lugar'))}</strong>` +
+              (c.km != null ? `, ${formatDistance(c.km, en)}` : '') +
+              (en ? ' from this one.' : ' de esta.')
+          )
+          .join('<br />') +
+        `<br />${en ? 'If you wanted to stay together, message us on WhatsApp and we will help you.' : 'Si querían estar juntos, escríbenos por WhatsApp y te ayudamos.'}`
+  const adminSiteNote = [
+    siteName ? `📍 <strong>Lugar:</strong> ${escS(siteName)}` : '',
+    conflicts.length
+      ? `⚠️ <strong>Revisa con el huésped:</strong> también tiene reservada ` +
+        conflicts
+          .map((c) => `${escS(c.propertyName)} (${c.checkIn} → ${c.checkOut}) en ${escS(c.site ?? 'otro lugar')}${c.km != null ? `, ${formatDistance(c.km)}` : ''}`)
+          .join('; ') +
+        `. Son lugares distintos; confírmale que lo sabe.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('<br />')
+
   // Solo para el cuerpo (HTML): el asunto es texto plano.
   const whatsappButton = whatsappButtonHtml(data.guest_phone, data.guest_name, data.property_name, data.check_in)
   const arrivalBlock = arrivalBlockHtml(
@@ -369,7 +414,7 @@ export async function sendBookingEmails(
     check_in: data.check_in ? `${data.check_in}, a partir de las ${formatTime(inT)}` : '',
     check_out: data.check_out ? `${data.check_out}, a más tardar a las ${formatTime(outT)}` : '',
     guest_whatsapp_button: whatsappButton,
-    arrival_block: arrivalBlock,
+    arrival_block: [siteLine(false), conflictLine(false), arrivalBlock].filter(Boolean).join('<br /><br />'),
   }
   // Huésped que reservó desde el sitio en inglés: su correo va en inglés
   // (ver src/lib/email-templates-en.ts); los del administrador, en español.
@@ -383,11 +428,17 @@ export async function sendBookingEmails(
     check_out: data.check_out ? `${data.check_out}, by ${formatTime(outT, 'en')}` : '',
     check_in_time: formatTime(inT, 'en'),
     check_out_time: formatTime(outT, 'en'),
-    arrival_block: arrivalBlockHtml(
-      (property as { arrival_instructions?: string | null }).arrival_instructions ?? '',
-      (property as { google_maps_link?: string | null }).google_maps_link ?? '',
-      true
-    ),
+    arrival_block: [
+      siteLine(true),
+      conflictLine(true),
+      arrivalBlockHtml(
+        (property as { arrival_instructions?: string | null }).arrival_instructions ?? '',
+        (property as { google_maps_link?: string | null }).google_maps_link ?? '',
+        true
+      ),
+    ]
+      .filter(Boolean)
+      .join('<br /><br />'),
   }
 
   // templateIds: si se manda, restringe el envío a solo esos correos (ej.
@@ -436,8 +487,8 @@ export async function sendBookingEmails(
       html: wrapBrandedEmail(
         renderBodyHtml(
           tpl.recipient_type === 'admin'
-            ? `${withWhatsappButton(tpl, whatsappButton).trimEnd()}${guideButton ? `\n\n${guideButton}` : ''}${adminPartnerNote ? `\n\n${adminPartnerNote}` : ''}`
-            : withArrivalBlock({ ...tpl, body: withWhatsappButton(tpl, whatsappButton) }, arrivalBlock),
+            ? `${withWhatsappButton(tpl, whatsappButton).trimEnd()}${guideButton ? `\n\n${guideButton}` : ''}${adminPartnerNote ? `\n\n${adminPartnerNote}` : ''}${adminSiteNote ? `\n\n${adminSiteNote}` : ''}`
+            : withArrivalBlock({ ...tpl, body: withWhatsappButton(tpl, whatsappButton) }, bodyData.arrival_block),
           englishBody ? bodyDataEn : bodyData
         )
       ),
@@ -463,6 +514,7 @@ export async function sendBookingEmails(
       [
         `Hola ${esc(partner.name)},`,
         `¡Hey! <strong>${esc(data.guest_name)}</strong> reservó tu espacio <strong>${esc(data.property_name)}</strong> en Huasca Retreats. 🎉`,
+        siteName ? `📍 <strong>Lugar:</strong> ${esc(siteName)}` : '',
         `<strong>Llegada:</strong> ${bodyData.check_in}<br /><strong>Salida:</strong> ${bodyData.check_out}<br /><strong>Noches:</strong> ${nights}<br />` +
           `<strong>Huéspedes:</strong> ${data.adults} adultos, ${data.children} niños, ${data.infants} bebés · mascotas: ${data.pets}`,
         `<strong>Huésped:</strong> ${esc(data.guest_name)}<br /><strong>Teléfono:</strong> ${esc(data.guest_phone)}<br /><strong>Correo:</strong> ${esc(data.guest_email)}` +
