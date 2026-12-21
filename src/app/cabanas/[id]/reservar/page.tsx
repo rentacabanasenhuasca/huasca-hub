@@ -36,7 +36,7 @@ export default async function ReservarPage({
   const { data: property } = await supabase
     .from('properties')
     .select(
-      'id, host_id, name, slug, capacity, base_occupancy, max_children, max_infants, infants_count_toward_capacity, pet_friendly, weekday_price_mxn, weekend_price_mxn, extra_guest_fee_mxn, pet_fee_mxn, min_nights, booking_mode, partner_id'
+      'id, host_id, name, slug, capacity, base_occupancy, max_children, max_infants, infants_count_toward_capacity, pet_friendly, weekday_price_mxn, weekend_price_mxn, extra_guest_fee_mxn, pet_fee_mxn, min_nights, booking_mode, partner_id, site_group'
     )
     .eq(isUuid(id) ? 'id' : 'slug', id)
     .eq('status', 'published')
@@ -159,6 +159,12 @@ export default async function ReservarPage({
       <main className="max-w-2xl mx-auto px-4 pt-8 pb-16 sm:pt-10">
         <h1 className="font-display text-2xl sm:text-3xl text-navy-deep">{t('Confirma y paga', 'Confirm and pay')}</h1>
         <p className="text-sm text-stone mt-2">{property.name}</p>
+        {property.site_group && (
+          <p className="mt-1 text-sm font-semibold text-navy-deep">
+            📍 {t('Ubicada en ', 'Located at ')}
+            {property.site_group}
+          </p>
+        )}
 
         {problem ? (
           <div className="mt-8 rounded-3xl border border-burnt-orange/25 bg-white p-6 text-center">
