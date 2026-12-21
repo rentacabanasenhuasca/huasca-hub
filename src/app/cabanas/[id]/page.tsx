@@ -22,7 +22,7 @@ import { LANDINGS } from '@/lib/seo-landings'
 import HuascaMap from '@/components/HuascaMap'
 import { optimizedImage } from '@/lib/media'
 import ShareCabinLink from '@/components/ShareCabinLink'
-import { formatTime } from '@/lib/stay-times'
+import { formatTime, LATEST_ARRIVAL, lateArrivalNote } from '@/lib/stay-times'
 import { getSitePoints } from '@/lib/site-points-cache'
 import { otherSites, formatDistance } from '@/lib/sites'
 import { getLang } from '@/lib/i18n-server'
@@ -433,11 +433,14 @@ export default async function CabanaPage({
             )}
 
             <p className="mt-3 text-[15px] text-[#4f4d40]">
-              🕒 {t('Entrada desde las ', 'Check-in from ')}
+              🕒 {t('Entrada de ', 'Check-in from ')}
               <strong>{formatTime((property.check_in_time as string | null) ?? '15:00', lang)}</strong>
+              {t(' a ', ' to ')}
+              <strong>{formatTime(LATEST_ARRIVAL, lang)}</strong>
               {t(' · Salida a las ', ' · Check-out by ')}
               <strong>{formatTime((property.check_out_time as string | null) ?? '10:00', lang)}</strong>
             </p>
+            <p className="mt-1 text-[14px] text-[#6f6d5c]">{lateArrivalNote(lang === 'en' ? 'en' : 'es')}</p>
 
             {siteName && (
               <div className="mt-3 rounded-lg border border-[#e6e0d3] bg-white px-4 py-3 text-[15px] leading-snug text-[#4f4d40]">
