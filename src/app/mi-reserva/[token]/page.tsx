@@ -63,7 +63,7 @@ export default async function MiReservaTokenPage({ params }: { params: Promise<{
   const { data: bookings } = await service
     .from('bookings')
     .select(
-      'id, guest_name, check_in, check_out, adults, children, infants, pets_count, status, total_price_mxn, properties(id, host_id, partner_id, name, slug, google_maps_link, check_in_time, check_out_time)'
+      'id, guest_name, check_in, check_out, adults, children, infants, pets_count, status, total_price_mxn, properties(id, host_id, partner_id, name, slug, google_maps_link, check_in_time, check_out_time, site_group)'
     )
     .ilike('guest_email', likeEscape(email))
     .gte('check_out', since)
@@ -99,11 +99,33 @@ export default async function MiReservaTokenPage({ params }: { params: Promise<{
           {t('No encontramos reservas recientes con este correo.', 'We couldn’t find recent bookings with this email.')}
         </p>
       )}
+      {(() => {
+        // Varias reservas activas en lugares distintos: avisarlo arriba.
+        const sites = new Set(
+          (bookings ?? [])
+            .filter((b) => b.status === 'confirmed' && (b.check_out as string) >= today)
+            .map((b) => {
+              const pp = (Array.isArray(b.properties) ? b.properties[0] : b.properties) as { site_group?: string | null } | null
+              return (pp?.site_group ?? '').trim()
+            })
+            .filter(Boolean)
+        )
+        if (sites.size < 2) return null
+        return (
+          <p className="rounded-2xl border border-burnt-orange/40 bg-burnt-orange/10 px-4 py-3 text-sm text-navy-deep">
+            {t(
+              `⚠️ Tus reservas están en lugares distintos (${[...sites].join(' y ')}). No están juntas: revisa la ubicación de cada una. Si querías que estuvieran en el mismo lugar, escríbenos por WhatsApp.`,
+              `⚠️ Your bookings are in different places (${[...sites].join(' and ')}). They are not next to each other: check each location. If you wanted them in the same place, message us on WhatsApp.`
+            )}
+          </p>
+        )
+      })()}
       {(bookings ?? []).map((b) => {
         const p = (Array.isArray(b.properties) ? b.properties[0] : b.properties) as {
           name: string
           slug: string
           google_maps_link: string | null
+          site_group?: string | null
         } | null
         const nights = Math.round(
           (new Date(`${b.check_out}T00:00:00Z`).getTime() - new Date(`${b.check_in}T00:00:00Z`).getTime()) / 86400000
@@ -116,6 +138,7 @@ export default async function MiReservaTokenPage({ params }: { params: Promise<{
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="font-display text-xl text-navy-deep">{p?.name ?? ''}</p>
+                {p?.site_group && <p className="text-sm font-semibold text-navy-deep">📍 {p.site_group}</p>}
                 <p className="text-xs text-stone">
                   {t('Reserva', 'Booking')} #{String(b.id).slice(0, 8).toUpperCase()} · {b.guest_name}
                 </p>
