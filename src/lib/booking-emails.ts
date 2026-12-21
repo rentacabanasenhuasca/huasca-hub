@@ -15,7 +15,7 @@ import { createHash } from 'crypto'
 import { GUEST_EMAIL_BODY_EN, GUEST_EMAIL_SUBJECT_EN } from '@/lib/email-templates-en'
 import { getStripe } from '@/lib/stripe'
 import { arrivalGuideText, hasArrivalGuide } from '@/lib/arrival-guide'
-import { formatTime } from '@/lib/stay-times'
+import { formatTime, LATEST_ARRIVAL, lateArrivalNote } from '@/lib/stay-times'
 import { findSiteConflicts, formatDistance } from '@/lib/sites'
 
 // Comisión aproximada de Stripe México (3.6% + $3 + IVA), para cuando no se
@@ -411,10 +411,11 @@ export async function sendBookingEmails(
   const outT = (property as { check_out_time?: string | null }).check_out_time ?? '10:00'
   const bodyData = {
     ...data,
-    check_in: data.check_in ? `${data.check_in}, a partir de las ${formatTime(inT)}` : '',
+    check_in: data.check_in ? `${data.check_in}, de ${formatTime(inT)} a ${formatTime(LATEST_ARRIVAL)} como máximo` : '',
+    latest_arrival: formatTime(LATEST_ARRIVAL),
     check_out: data.check_out ? `${data.check_out}, a más tardar a las ${formatTime(outT)}` : '',
     guest_whatsapp_button: whatsappButton,
-    arrival_block: [siteLine(false), conflictLine(false), arrivalBlock].filter(Boolean).join('<br /><br />'),
+    arrival_block: [siteLine(false), `<strong>🕙 ${lateArrivalNote('es')}</strong>`, conflictLine(false), arrivalBlock].filter(Boolean).join('<br /><br />'),
   }
   // Huésped que reservó desde el sitio en inglés: su correo va en inglés
   // (ver src/lib/email-templates-en.ts); los del administrador, en español.
@@ -424,12 +425,14 @@ export async function sendBookingEmails(
     addons: (bookingAddons ?? []).length ? addonsText : 'None',
     total: `$${Number(booking.total_price_mxn ?? 0).toLocaleString('en-US')} MXN`,
     pets: booking.pets ? 'Yes' : 'No',
-    check_in: data.check_in ? `${data.check_in}, from ${formatTime(inT, 'en')}` : '',
+    check_in: data.check_in ? `${data.check_in}, from ${formatTime(inT, 'en')} to ${formatTime(LATEST_ARRIVAL, 'en')} at the latest` : '',
+    latest_arrival: formatTime(LATEST_ARRIVAL, 'en'),
     check_out: data.check_out ? `${data.check_out}, by ${formatTime(outT, 'en')}` : '',
     check_in_time: formatTime(inT, 'en'),
     check_out_time: formatTime(outT, 'en'),
     arrival_block: [
       siteLine(true),
+      `<strong>🕙 ${lateArrivalNote('en')}</strong>`,
       conflictLine(true),
       arrivalBlockHtml(
         (property as { arrival_instructions?: string | null }).arrival_instructions ?? '',

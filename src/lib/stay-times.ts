@@ -22,3 +22,14 @@ export function formatTime(hhmm: string | null | undefined, lang: 'es' | 'en' = 
   const pm = h >= 12
   return lang === 'en' ? `${h12}:${String(m).padStart(2, '0')} ${pm ? 'PM' : 'AM'}` : `${h12}:${String(m).padStart(2, '0')} ${pm ? 'p.m.' : 'a.m.'}`
 }
+
+// Hora máxima de llegada para todas las cabañas. Quien llegue después debe
+// avisar antes; si no avisa, la reserva se marca como no show y se libera.
+export const LATEST_ARRIVAL = '22:00'
+
+export function lateArrivalNote(lang: 'es' | 'en' = 'es') {
+  const t = formatTime(LATEST_ARRIVAL, lang)
+  return lang === 'en'
+    ? `Latest check-in is ${t}. If you will arrive later, let us know in advance on WhatsApp. If you don’t let us know, your booking will be marked as a no-show and the cabin will be released.`
+    : `La hora máxima de llegada es a las ${t}. Si vas a llegar después, avísanos antes por WhatsApp. Si no nos avisas, tu reserva se marcará como no show y se liberará el espacio.`
+}

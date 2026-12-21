@@ -19,6 +19,7 @@ export const EMAIL_PLACEHOLDERS: { key: string; label: string }[] = [
   { key: 'check_out', label: 'Fecha de salida' },
   { key: 'check_in_time', label: 'Hora de entrada (ej. 3:00 p.m.)' },
   { key: 'check_out_time', label: 'Hora de salida (ej. 10:00 a.m.)' },
+  { key: 'latest_arrival', label: 'Hora máxima de llegada (10:00 p.m.)' },
   { key: 'nights', label: 'Número de noches' },
   { key: 'adults', label: 'Adultos' },
   { key: 'children', label: 'Niños' },
