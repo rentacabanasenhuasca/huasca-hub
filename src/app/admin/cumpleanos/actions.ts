@@ -7,6 +7,6 @@ import { sendBirthdaySample } from '@/lib/birthday-gifts'
 export async function sendBirthdaySampleToMe(): Promise<{ error: string | null; to?: string }> {
   const host = await requireHost()
   if (!host.email) return { error: 'Tu cuenta no tiene correo.' }
-  const r = await sendBirthdaySample(host.email as string, String(host.name ?? 'Christian'))
+  const r = await sendBirthdaySample(host.id as string, host.email as string, String(host.name ?? 'Christian'))
   return r.ok ? { error: null, to: host.email as string } : { error: r.error }
 }

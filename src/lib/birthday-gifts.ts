@@ -12,6 +12,7 @@ import { LOGO_CID, LOGO_PNG_BASE64 } from '@/lib/email-logo'
 import { todayInMexicoStr } from '@/lib/dates'
 import { SITE_URL } from '@/lib/site'
 import { escapeHtml, notifyAdmin } from '@/lib/partners'
+import { birthdayProperties } from '@/lib/birthday-scope'
 
 export const BIRTHDAY_DISCOUNT_PCT = 15
 // Hasta cuántos días después del cumpleaños puede ser la llegada.
@@ -50,12 +51,12 @@ function codeFor(name: string | null | undefined) {
   return `CUMPLE-${base}-${tail}`
 }
 
-export function birthdayEmailHtml(name: string | null | undefined, code: string, validUntil: string) {
+export function birthdayEmailHtml(name: string | null | undefined, code: string, validUntil: string, cabins: string[]) {
   const first = escapeHtml(firstName(name))
   const body = `
     <p style="margin:0 0 16px 0;font-size:16px;">¡Feliz cumpleaños${first ? `, ${first}` : ''}! 🎂</p>
     <p style="margin:0 0 16px 0;">Hoy es tu día y en Huasca Retreats queremos celebrarte. Gracias por haber elegido descansar con nosotros en el bosque.</p>
-    <p style="margin:0 0 12px 0;">Como regalo, tienes <strong>${BIRTHDAY_DISCOUNT_PCT}% de descuento</strong> en tu próxima estancia en nuestras cabañas:</p>
+    <p style="margin:0 0 12px 0;">Como regalo, tienes <strong>${BIRTHDAY_DISCOUNT_PCT}% de descuento</strong> en tu próxima estancia:</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px 0;width:100%;">
       <tr><td align="center" style="background:#f3ede0;border:2px dashed #c9a24a;border-radius:12px;padding:18px;">
         <span style="font-size:13px;color:#6b6459;">Tu código</span><br />
@@ -63,6 +64,7 @@ export function birthdayEmailHtml(name: string | null | undefined, code: string,
       </td></tr>
     </table>
     <p style="margin:0 0 16px 0;">Escríbelo al reservar en huascaretreats.com, en "¿Tienes un código de descuento?". Es válido para llegadas hasta el <strong>${longDate(validUntil)}</strong> y se usa una sola vez.</p>
+    <p style="margin:0 0 16px 0;font-size:14px;"><strong>Aplica en:</strong> ${cabins.map(escapeHtml).join(', ')}. No aplica en las demás cabañas del sitio.</p>
     <p style="margin:0 0 20px 0;text-align:center;">
       <a href="${SITE_URL}/#buscar" style="display:inline-block;background:#141c15;color:#f3ede0;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:999px;">Elegir mi escapada</a>
     </p>
@@ -71,23 +73,28 @@ export function birthdayEmailHtml(name: string | null | undefined, code: string,
   return wrapBrandedEmail(body)
 }
 
-async function sendBirthdayEmail(to: string, name: string | null, code: string, validUntil: string) {
+async function sendBirthdayEmail(to: string, name: string | null, code: string, validUntil: string, cabins: string[]) {
   return sendEmail({
     to: [to],
     subject: `¡Feliz cumpleaños${firstName(name) ? `, ${firstName(name)}` : ''}! Un regalo de Huasca Retreats 🎂`,
-    html: birthdayEmailHtml(name, code, validUntil),
+    html: birthdayEmailHtml(name, code, validUntil, cabins),
     attachments: [{ filename: 'huasca-retreats.png', content: Buffer.from(LOGO_PNG_BASE64, 'base64'), cid: LOGO_CID, contentType: 'image/png' }],
   })
 }
 
 // Correo de muestra (con un código de ejemplo que no sirve) para que el
 // anfitrión vea cómo le llega al huésped.
-export async function sendBirthdaySample(to: string, name: string) {
-  return sendBirthdayEmail(to, name, 'CUMPLE-EJEMPLO-0000', addDays(todayInMexicoStr(), BIRTHDAY_VALID_DAYS))
+export async function sendBirthdaySample(hostId: string, to: string, name: string) {
+  const cabins = await birthdayProperties(createServiceClient(), hostId)
+  return sendBirthdayEmail(to, name, 'CUMPLE-EJEMPLO-0000', addDays(todayInMexicoStr(), BIRTHDAY_VALID_DAYS), cabins.map((p) => p.name))
 }
 
 async function createCode(supabase: SupabaseClient, hostId: string, name: string | null, today: string) {
   const validUntil = addDays(today, BIRTHDAY_VALID_DAYS)
+  // Un código sin cabañas asignadas sirve en todas, también en las de socios:
+  // si no hay lista, mejor no crear el código.
+  const own = await birthdayProperties(supabase, hostId)
+  if (own.length === 0) throw new Error('No hay cabañas donde aplique el regalo')
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = codeFor(name)
     const { data: clash } = await supabase.from('discount_codes').select('id').eq('host_id', hostId).ilike('code', code).maybeSingle()
@@ -103,22 +110,19 @@ async function createCode(supabase: SupabaseClient, hostId: string, name: string
         valid_from: today,
         valid_until: validUntil,
         max_uses: 1,
-        active: true,
+        // Se activa hasta que ya tiene sus cabañas asignadas.
+        active: false,
       })
       .select('id')
       .single()
     if (error || !data) throw new Error(error?.message ?? 'No se pudo crear el código')
-    // Solo en tus cabañas: en las de socios el descuento saldría de su pago.
-    const { data: own } = await supabase
-      .from('properties')
-      .select('id')
-      .eq('host_id', hostId)
-      .is('partner_id', null)
-      .eq('status', 'published')
-    if (own && own.length > 0) {
-      await supabase.from('discount_code_properties').insert(own.map((p) => ({ discount_code_id: data.id, property_id: p.id })))
-    }
-    return { id: data.id as string, code, validUntil }
+    const { error: linkError } = await supabase
+      .from('discount_code_properties')
+      .insert(own.map((p) => ({ discount_code_id: data.id, property_id: p.id })))
+    if (linkError) throw new Error(linkError.message)
+    const { error: activeError } = await supabase.from('discount_codes').update({ active: true }).eq('id', data.id)
+    if (activeError) throw new Error(activeError.message)
+    return { id: data.id as string, code, validUntil, cabins: own.map((p) => p.name) }
   }
   throw new Error('No se pudo generar un código único')
 }
@@ -170,7 +174,7 @@ export async function processBirthdayGifts(opts: { ignoreHour?: boolean } = {}) 
 
     try {
       const created = await createCode(supabase, prop.host_id, r.guest_name, today)
-      const result = await sendBirthdayEmail(email, r.guest_name, created.code, created.validUntil)
+      const result = await sendBirthdayEmail(email, r.guest_name, created.code, created.validUntil, created.cabins)
       await supabase
         .from('birthday_gifts')
         .update({

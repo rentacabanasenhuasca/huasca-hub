@@ -122,7 +122,7 @@ export default async function CumpleanosPage() {
             <h2 className="font-medium text-navy-deep">Regalo de cumpleaños automático</h2>
             <p className="mt-1 max-w-[46em] text-sm text-stone">
               El día de su cumpleaños, a las 9 a.m., cada huésped que nos dio su fecha recibe un correo de felicitación con un código personal de{' '}
-              {BIRTHDAY_DISCOUNT_PCT}% de descuento. Sirve una sola vez, en tus cabañas (no en las de socios), para llegadas dentro de los{' '}
+              {BIRTHDAY_DISCOUNT_PCT}% de descuento. Sirve una sola vez, en tus cabañas (no en las de socios, ni en Casa La Fe y Casa Huasca), para llegadas dentro de los{' '}
               {BIRTHDAY_VALID_DAYS} días siguientes. Te llega un aviso cada vez que se manda.
             </p>
           </div>
