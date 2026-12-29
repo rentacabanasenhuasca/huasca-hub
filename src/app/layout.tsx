@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { getSitePhone } from "@/lib/home-catalog";
 import WhatsAppFloatButton from "@/components/WhatsAppFloatButton";
+import ScamNotice from "@/components/ScamNotice";
 import MetaPixel from "@/components/MetaPixel";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import NavigationProgress from "@/components/NavigationProgress";
@@ -105,6 +106,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <NavigationProgress />
         </Suspense>
         <LangProvider lang={lang}>
+          <ScamNotice phone={sitePhone} />
           <LangSwitch />
           {children}
           <WhatsAppFloatButton phone={sitePhone} />

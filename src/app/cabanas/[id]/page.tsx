@@ -11,6 +11,7 @@ import GuestPicker from '@/components/GuestPicker'
 import DateRangePicker from '@/components/DateRangePicker'
 import PhotoGallery from '@/components/PhotoGallery'
 import SiteFooter from '@/components/SiteFooter'
+import ScamNotice from '@/components/ScamNotice'
 import TrackViewContent from '@/components/TrackViewContent'
 import TrackedBookLink from '@/components/TrackedBookLink'
 import type { Metadata } from 'next'
@@ -507,6 +508,7 @@ export default async function CabanaPage({
           )}
 
           <div id="reservar" className="h-fit scroll-mt-24 rounded-lg border border-[#e6e0d3] bg-white p-5 sm:p-7 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:sticky lg:top-24">
+            <ScamNotice phone={host?.phone ?? null} compact />
             {whatsappOnly && (
               <div className="mb-4">
                 <p className="text-navy-deep">
