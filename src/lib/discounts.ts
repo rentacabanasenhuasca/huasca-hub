@@ -3,6 +3,7 @@
 // escribió el huésped, el monto real del descuento SIEMPRE se calcula aquí
 // contra la base de datos, tanto al mostrar el total en el checkout como al
 // cobrar de verdad.
+import { birthdayGiftApplies } from '@/lib/birthday-scope'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type DiscountCodeRow = {
@@ -83,6 +84,22 @@ export async function resolveDiscountCode(
     const allowed = new Set(restrictions.map((r) => r.property_id))
     if (!allowed.has(propertyId)) {
       return { valid: false, error: 'Ese código no aplica para esta cabaña.' }
+    }
+  }
+
+  // Los regalos de cumpleaños nunca aplican en cabañas de socios, tampoco los
+  // códigos que se mandaron antes de esta regla.
+  const { data: gift, error: giftError } = await supabase
+    .from('birthday_gifts')
+    .select('id')
+    .eq('discount_code_id', discount.id)
+    .limit(1)
+    .maybeSingle()
+  if (giftError) return { valid: false, error: 'No pudimos revisar tu código. Intenta de nuevo.' }
+  if (gift) {
+    const { data: property } = await supabase.from('properties').select('id, partner_id').eq('id', propertyId).maybeSingle()
+    if (!property || !birthdayGiftApplies(property)) {
+      return { valid: false, error: 'Tu regalo de cumpleaños no aplica en esta cabaña.' }
     }
   }
 
