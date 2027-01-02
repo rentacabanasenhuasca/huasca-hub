@@ -109,6 +109,8 @@ type BookingDetails = {
   source?: string | null
   stripe_payment_intent_id?: string | null
   mp_payment_id?: string | null
+  policies_accepted_at?: string | null
+  policies_version?: string | null
   discount_code?: string | null
   discount_amount_mxn?: number | string | null
   coupon_type?: string | null
@@ -460,6 +462,17 @@ function BookingInfo({ booking: b }: { booking: BookingDetails }) {
         {provider}
         {paymentId && <span className="block text-xs text-stone break-all">ID del pago: {paymentId}</span>}
       </InfoRow>
+
+      {b.policies_accepted_at && (
+        <InfoRow label="Aceptó reglamento y políticas">
+          {new Date(b.policies_accepted_at).toLocaleString('es-MX', {
+            dateStyle: 'medium',
+            timeStyle: 'medium',
+            timeZone: 'America/Mexico_City',
+          })}
+          <span className="block text-xs text-stone">Versión {b.policies_version}</span>
+        </InfoRow>
+      )}
 
       <InfoRow label="Reservado el">
         {new Date(b.created_at).toLocaleString('es-MX', {

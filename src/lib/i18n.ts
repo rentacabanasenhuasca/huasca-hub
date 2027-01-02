@@ -66,6 +66,8 @@ export function langAlternates(lang: Lang, path: string) {
 // disponibilidad) → inglés, para el sitio en inglés.
 const ERRORS_EN: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^Estas fechas ya no están disponibles\.?$/, 'These dates are no longer available.'],
+  [/^Acepta el reglamento y las políticas para continuar\.?$/, 'Accept the house rules and policies to continue.'],
+  [/^Recibimos tu pago y estamos terminando.*$/, 'We received your payment and are finishing your booking. Please don’t pay again: you’ll get an email in a few minutes, or message us on WhatsApp.'],
   [/^Este link ya no es válido\.?$/, 'This link is no longer valid.'],
   [/^Estos extras ya están pagados\.?$/, 'These extras are already paid.'],
   [/^Este cobro fue cancelado\.?$/, 'This charge was cancelled.'],

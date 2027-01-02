@@ -1,11 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { useLang } from '@/components/LangProvider'
-import { withLang } from '@/lib/i18n'
 
 function InnerForm({ onConfirmed, onError }: { onConfirmed: (paymentIntentId: string) => void; onError: (msg: string) => void }) {
   const lang = useLang()
@@ -42,24 +40,9 @@ function InnerForm({ onConfirmed, onError }: { onConfirmed: (paymentIntentId: st
     <form onSubmit={handleSubmit} className="space-y-4">
       {/* terms: 'never' apaga el texto legal que pone Stripe por default
           (sobre guardar la tarjeta para cargos futuros) — lo reemplazamos
-          por nuestro propio texto abajo, que ya incluye ese permiso además
-          de las políticas del establecimiento. */}
+          por la casilla obligatoria de políticas (PoliciesCheckbox) que se
+          marca antes de llegar aquí; ese permiso está en /politicas. */}
       <PaymentElement options={{ terms: { card: 'never' } }} />
-      {/* El aviso completo (incluye la autorización para guardar la tarjeta
-          para cargos futuros por extras/daños) vive en /politicas — aquí
-          solo queda el link, para no meterle al huésped un párrafo de texto
-          legal justo antes de pagar. */}
-      <p className="text-xs text-stone">
-        {en ? 'By booking, you accept our' : 'Al reservar, aceptas nuestras'}{' '}
-        <Link href={withLang(lang, '/politicas')} target="_blank" className="text-gold underline underline-offset-2">
-          {en ? 'policies' : 'políticas'}
-        </Link>{' '}
-        {en ? 'and' : 'y el'}{' '}
-        <Link href={withLang(lang, '/reglamento')} target="_blank" className="text-gold underline underline-offset-2">
-          {en ? 'house rules' : 'reglamento'}
-        </Link>
-        .
-      </p>
       <button
         type="submit"
         disabled={!stripe || submitting}

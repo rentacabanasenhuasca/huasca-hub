@@ -1,12 +1,10 @@
-// Webhook de Stripe — red de seguridad para eventos asíncronos (por ejemplo
-// un pago que se confirma vía 3-D Secure después de que el huésped ya salió
-// de la página). El flujo principal confirma la reserva de inmediato en
-// checkout-actions.ts; este endpoint solo registra lo que Stripe reporta
-// para poder investigar si algo no cuadra. Requiere STRIPE_WEBHOOK_SECRET
-// en .env.local (todavía vacío — se llena cuando se configure el webhook en
-// el dashboard de Stripe o con `stripe listen` para pruebas locales).
+// Webhook de Stripe — crea la reserva de un pago cobrado aunque el huésped
+// haya cerrado la página (ver src/lib/stripe-checkout.ts). Es opcional: sin
+// STRIPE_WEBHOOK_SECRET, la revisión de cada minuto de instrumentation.ts hace
+// lo mismo, solo que un poco después.
 import { NextResponse } from 'next/server'
 import { getStripe } from '@/lib/stripe'
+import { confirmStripeCheckout } from '@/lib/stripe-checkout'
 
 export async function POST(req: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET
@@ -28,19 +26,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Firma inválida: ${(err as Error).message}` }, { status: 400 })
   }
 
-  switch (event.type) {
-    case 'payment_intent.succeeded':
-    case 'payment_intent.payment_failed':
-    case 'charge.refunded':
-      // El flujo síncrono ya maneja la confirmación normal. Aquí solo
-      // dejamos rastro — si algún día se necesita reconciliar pagos que se
-      // completaron de forma asíncrona, este es el lugar para agregar esa
-      // lógica (buscar el booking por stripe_payment_intent_id y
-      // actualizarlo).
-      console.log(`[stripe webhook] ${event.type}`, event.id)
-      break
-    default:
-      break
+  console.log(`[stripe webhook] ${event.type}`, event.id)
+  if (event.type === 'payment_intent.succeeded') {
+    const result = await confirmStripeCheckout(event.data.object.id)
+    if ('error' in result) console.warn('[stripe webhook]', event.data.object.id, result.error)
   }
 
   return NextResponse.json({ received: true })

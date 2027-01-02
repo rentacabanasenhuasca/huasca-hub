@@ -20,7 +20,7 @@ export default async function PoliticasPage() {
   if ((await getLang()) === 'en') return <PoliticasEn />
   return (
     <LegalPageShell title="Políticas de Huasca Retreats" subtitle="Condiciones de reservación, cancelación y servicios adicionales.">
-      <Section title="1. Cancelaciones y cambios">
+      <Section id="cancelacion" title="1. Cancelaciones y cambios">
         <p>
           Para cualquier cambio o cancelación deberá solicitarlo al correo{' '}
           <a href="mailto:reservaciones@huascaretreats.com" className="text-gold underline underline-offset-2">
@@ -158,7 +158,7 @@ export default async function PoliticasPage() {
         </p>
       </Section>
 
-      <Section title="6. Resguardo y uso del método de pago">
+      <Section id="privacidad" title="6. Resguardo y uso del método de pago">
         <p>
           Huasca Retreats no captura, ve, almacena ni tiene acceso a los datos completos de su tarjeta o método de
           pago. Todo el proceso de pago es operado por Stripe, nuestra pasarela de pago, certificada como PCI

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useLang } from '@/components/LangProvider'
 import { withLang, errorText } from '@/lib/i18n'
 import type { GuestCounts } from '@/lib/occupancy'
+import PoliciesCheckbox from '@/components/PoliciesCheckbox'
 import StripePaymentForm from '../cabanas/[id]/reservar/StripePaymentForm'
 import { createGroupPaymentIntent, finalizeGroupBooking } from './actions'
 
@@ -34,6 +35,7 @@ export default function GroupCheckoutClient({
   const [notes, setNotes] = useState('')
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [policiesAck, setPoliciesAck] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const params = () => ({
@@ -53,15 +55,16 @@ export default function GroupCheckoutClient({
         <input className={input} type="tel" placeholder={en ? 'Phone (10 digits)' : 'Teléfono (10 dígitos)'} value={phone} onChange={(e) => setPhone(e.target.value)} disabled={!!clientSecret} />
         <input className={input} placeholder={en ? 'Notes (optional)' : 'Comentarios (opcional)'} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!!clientSecret} />
       </div>
+      <PoliciesCheckbox checked={policiesAck} onChange={setPoliciesAck} disabled={!!clientSecret} />
       {err && <p className="text-sm text-burnt-orange">{err}</p>}
       {!clientSecret ? (
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || !policiesAck}
           onClick={async () => {
             setErr(null)
             setBusy(true)
-            const r = await createGroupPaymentIntent(params())
+            const r = await createGroupPaymentIntent(params(), policiesAck)
             setBusy(false)
             if ('error' in r && r.error) setErr(errorText(lang, r.error))
             else if (r.clientSecret) setClientSecret(r.clientSecret)

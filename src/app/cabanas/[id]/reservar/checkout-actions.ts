@@ -8,43 +8,15 @@ import {
   getMercadoPagoCustomerCardClient,
   getMercadoPagoRefundClient,
 } from '@/lib/mercadopago'
-import { getBookingQuote, type QuoteProperty } from '@/lib/booking-quote'
+import { getBookingQuote } from '@/lib/booking-quote'
 import type { GuestCounts } from '@/lib/occupancy'
-import { resolveAddons, type AddonSelection } from '@/lib/addons'
+import { resolveAddons } from '@/lib/addons'
 import { resolveDiscountCode } from '@/lib/discounts'
-import { finalizeBooking, type GuestInfo } from './booking-finalize'
+import { confirmStripeCheckout, loadProperty, saveStripeCheckout, type SingleCheckoutParams } from '@/lib/stripe-checkout'
+import { POLICIES_REQUIRED_ERROR } from '@/lib/policies'
+import { finalizeBooking } from './booking-finalize'
 
-type PropertyWithHost = QuoteProperty & { host_id: string }
-
-async function loadProperty(propertyId: string): Promise<PropertyWithHost> {
-  const supabase = createServiceClient()
-  const { data: property } = await supabase
-    .from('properties')
-    .select(
-      'id, host_id, capacity, base_occupancy, max_children, max_infants, infants_count_toward_capacity, pet_friendly, weekday_price_mxn, weekend_price_mxn, extra_guest_fee_mxn, pet_fee_mxn, min_nights'
-    )
-    .eq('id', propertyId)
-    .eq('status', 'published')
-    .neq('booking_mode', 'whatsapp')
-    .maybeSingle()
-  if (!property) throw new Error('Cabaña no encontrada.')
-  return property as PropertyWithHost
-}
-
-type CheckoutParams = {
-  propertyId: string
-  checkin: string
-  checkout: string
-  guests: GuestCounts
-  guestInfo: GuestInfo
-  // Extras opcionales elegidos por el huésped — solo id + cantidad, nunca
-  // precio: el precio real siempre se vuelve a leer de la base de datos
-  // (ver resolveAddons en @/lib/addons).
-  addonSelections?: AddonSelection[]
-  // Código de descuento escrito por el huésped — el monto real siempre se
-  // vuelve a calcular en el servidor (ver resolveDiscountCode).
-  discountCode?: string
-}
+type CheckoutParams = SingleCheckoutParams
 
 // Valida un código de descuento y devuelve cuánto se descontaría, para que
 // el checkout pueda mostrarlo ANTES de pagar. El cobro real vuelve a
@@ -75,7 +47,8 @@ export async function validateDiscountCodeAction(
 // Stripe
 // ----------------------------------------------------------------------------
 
-export async function createStripePaymentIntent(params: CheckoutParams) {
+export async function createStripePaymentIntent(params: CheckoutParams, opts: { policiesAccepted: boolean; cartId?: string }) {
+  if (opts?.policiesAccepted !== true) return { error: POLICIES_REQUIRED_ERROR }
   const supabase = createServiceClient()
   const property = await loadProperty(params.propertyId)
   const quote = await getBookingQuote(supabase, property, params.checkin, params.checkout, params.guests)
@@ -131,6 +104,9 @@ export async function createStripePaymentIntent(params: CheckoutParams) {
     },
   })
 
+  // Desde aquí el servidor puede crear la reserva aunque el huésped cierre la página.
+  await saveStripeCheckout(paymentIntent.id, { kind: 'single', params }, opts.cartId)
+
   return {
     clientSecret: paymentIntent.client_secret,
     total: chargeTotal,
@@ -138,49 +114,7 @@ export async function createStripePaymentIntent(params: CheckoutParams) {
 }
 
 export async function finalizeStripeBooking(paymentIntentId: string, params: CheckoutParams) {
-  const stripe = getStripe()
-  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
-
-  if (paymentIntent.status !== 'succeeded') {
-    return { error: 'El pago todavía no se confirma. Espera un momento e intenta de nuevo.' }
-  }
-
-  const supabase = createServiceClient()
-  const property = await loadProperty(params.propertyId)
-  const addons = await resolveAddons(supabase, property.host_id, params.propertyId, params.addonSelections ?? [])
-
-  const result = await finalizeBooking(supabase, {
-    property,
-    hostId: property.host_id,
-    checkin: params.checkin,
-    checkout: params.checkout,
-    guests: params.guests,
-    guestInfo: params.guestInfo,
-    provider: 'stripe',
-    providerFields: {
-      stripe_customer_id: typeof paymentIntent.customer === 'string' ? paymentIntent.customer : null,
-      stripe_payment_method_id:
-        typeof paymentIntent.payment_method === 'string' ? paymentIntent.payment_method : null,
-      stripe_payment_intent_id: paymentIntent.id,
-    },
-    totalCharged: paymentIntent.amount / 100,
-    addonItems: addons.items,
-    discountCode: params.discountCode,
-  })
-
-  if (!result.ok) {
-    // Las fechas ya no estaban libres (o algo más falló) — devolvemos el
-    // dinero, el huésped no debe pagar por una reserva que no se concretó.
-    try {
-      await stripe.refunds.create({ payment_intent: paymentIntent.id })
-    } catch {
-      // Si el reembolso también falla, Christian tendrá que revisarlo a mano
-      // en el dashboard de Stripe — no hay más que hacer desde aquí.
-    }
-    return { error: result.error }
-  }
-
-  return { bookingId: result.bookingId }
+  return confirmStripeCheckout(paymentIntentId, { kind: 'single', params })
 }
 
 // ----------------------------------------------------------------------------

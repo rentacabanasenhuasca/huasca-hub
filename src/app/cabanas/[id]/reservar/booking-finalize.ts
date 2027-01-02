@@ -193,9 +193,15 @@ export async function finalizeBooking(
     }
   }
 
-  revalidatePath('/admin/calendario')
-  revalidatePath(`/cabanas/${property.id}`)
-  revalidatePath('/')
+  // Fuera de una petición (la revisión automática de instrumentation.ts)
+  // revalidatePath truena: no debe impedir que salgan los correos.
+  try {
+    revalidatePath('/admin/calendario')
+    revalidatePath(`/cabanas/${property.id}`)
+    revalidatePath('/')
+  } catch (err) {
+    console.warn('[revalidate]', (err as Error).message)
+  }
 
   // Los correos son "mejor esfuerzo": si Resend falla o no está
   // configurado todavía, la reserva ya está confirmada y no se debe
