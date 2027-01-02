@@ -11,6 +11,7 @@ import MercadoPagoPaymentForm from './MercadoPagoPaymentForm'
 import { trackMetaEvent } from '@/lib/meta-pixel'
 import { saveCartAction, markCartAction } from './cart-actions'
 import { useLang } from '@/components/LangProvider'
+import PoliciesCheckbox from '@/components/PoliciesCheckbox'
 import SiteConflictNotice from '@/components/SiteConflictNotice'
 import { withLang, errorText } from '@/lib/i18n'
 
@@ -81,6 +82,8 @@ export default function ReservarClient({
   // Confirmación obligatoria del total de personas: el precio depende de
   // cuántas sean, y así el huésped no puede decir después que eligió otro número.
   const [guestsAck, setGuestsAck] = useState(false)
+  // Reglamento, cancelación y privacidad (obligatorio; se guarda fecha, hora y versión).
+  const [policiesAck, setPoliciesAck] = useState(false)
   const totalPeople = guests.adults + guests.children
   useEffect(() => setPetsUpdating(false), [guests.pets, baseTotal])
   const petsAnswered = petFriendly ? guests.pets > 0 || petsSaidNo : noPetsAck
@@ -227,7 +230,7 @@ export default function ReservarClient({
     setProvider(next)
     if (next === 'stripe' && !clientSecret) {
       setLoadingProvider('stripe')
-      const result = await createStripePaymentIntent({ propertyId, checkin, checkout, guests, guestInfo, addonSelections, discountCode: appliedCoupon?.code }).catch(
+      const result = await createStripePaymentIntent({ propertyId, checkin, checkout, guests, guestInfo, addonSelections, discountCode: appliedCoupon?.code }, { policiesAccepted: policiesAck, cartId }).catch(
         (err: unknown) => ({ error: T(`No se pudo iniciar el pago (${err instanceof Error ? err.message : 'error de conexión'}). Intenta de nuevo.`, `The payment could not start (${err instanceof Error ? err.message : 'connection error'}). Please try again.`) })
       )
       setLoadingProvider(null)
@@ -622,13 +625,14 @@ export default function ReservarClient({
             rows={2}
             className="w-full rounded-xl border border-stone/25 px-3 py-2.5 text-sm text-navy-deep focus:outline-none focus:ring-2 focus:ring-gold/50"
           />
+          <PoliciesCheckbox checked={policiesAck} onChange={setPoliciesAck} />
           <button
             onClick={() => {
               trackMetaEvent('InitiateCheckout', { value: total, currency: 'MXN', content_ids: [propertyId] })
               saveCartAction(cartPayload())
               setConfirmed(true)
             }}
-            disabled={!infoComplete || missingAddonAnswers.length > 0 || !petsAnswered || !guestsAck || petsUpdating}
+            disabled={!infoComplete || missingAddonAnswers.length > 0 || !petsAnswered || !guestsAck || !policiesAck || petsUpdating}
             className="w-full rounded-full bg-navy px-4 py-2.5 text-sm font-medium text-cream hover:bg-navy-deep transition disabled:opacity-40"
           >
             {T('Continuar al pago', 'Continue to payment')}
@@ -643,6 +647,11 @@ export default function ReservarClient({
               {T('Confirma el número total de personas para continuar.', 'Confirm the total number of guests to continue.')}
             </p>
           )}
+          {infoComplete && petsAnswered && guestsAck && !policiesAck && (
+            <p className="text-xs text-burnt-orange text-center">
+              {T('Acepta el reglamento y las políticas para continuar.', 'Accept the house rules and policies to continue.')}
+            </p>
+          )}
           {missingAddonAnswers.length > 0 && (
             <p className="text-xs text-burnt-orange text-center">
               {T('Completa los datos de tu extra arriba — falta:', 'Complete your extra’s details above — missing:')} {missingAddonAnswers[0].split(': ').slice(1).join(': ')}
@@ -654,7 +663,17 @@ export default function ReservarClient({
         </div>
       ) : (
         <div className="space-y-4">
-          <button onClick={() => setConfirmed(false)} className="text-xs text-stone hover:text-navy-deep transition">
+          {/* Al editar se empieza un pago nuevo: el anterior quedó con los
+              datos y el total de antes. Mientras se confirma uno ya cobrado,
+              no se puede volver atrás. */}
+          <button
+            disabled={finalizing}
+            onClick={() => {
+              setConfirmed(false)
+              setProvider(null)
+              setClientSecret(null)
+            }}
+            className="text-xs text-stone hover:text-navy-deep transition">
             ← {T('Editar mis datos', 'Edit my details')}
           </button>
 

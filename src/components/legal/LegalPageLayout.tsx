@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { getLang } from '@/lib/i18n-server'
 import { withLang } from '@/lib/i18n'
+import { POLICIES_VERSION } from '@/lib/policies'
 
 // Piezas compartidas entre las páginas legales del sitio (políticas,
 // reglamento, y cualquier otra que se agregue después) — mismo header,
@@ -36,14 +37,18 @@ export async function LegalPageShell({
         <p className="text-sm text-stone mt-2">{subtitle}</p>
 
         {children}
+
+        <p className="mt-10 text-xs text-stone">
+          {lang === 'en' ? 'Version' : 'Versión'} {POLICIES_VERSION}
+        </p>
       </main>
     </div>
   )
 }
 
-export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="mt-10 pt-10 border-t border-stone/10 first:mt-0 first:pt-0 first:border-0">
+    <section id={id} className="scroll-mt-28 mt-10 pt-10 border-t border-stone/10 first:mt-0 first:pt-0 first:border-0">
       <h2 className="font-display text-xl sm:text-2xl text-navy-deep mb-4">{title}</h2>
       <div className="space-y-4 text-[15px] text-stone leading-relaxed">{children}</div>
     </section>

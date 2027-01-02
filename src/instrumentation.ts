@@ -39,6 +39,20 @@ export async function register() {
     processAbandonedCarts().catch((err) => console.warn('[carritos]', (err as Error).message))
   }, 5 * 60 * 1000)
 
+  // Pagos cobrados cuyo huésped cerró la página antes de que se creara la
+  // reserva: cada minuto los busca y la crea (ver src/lib/stripe-checkout.ts).
+  const { recoverStripeCheckouts } = await import('@/lib/stripe-checkout')
+  let recovering = false
+  setInterval(() => {
+    if (recovering) return
+    recovering = true
+    recoverStripeCheckouts()
+      .catch((err) => console.warn('[stripe-checkout]', (err as Error).message))
+      .finally(() => {
+        recovering = false
+      })
+  }, 60 * 1000)
+
   // Regalos de cumpleaños: cada hora revisa quién cumple años hoy y le manda
   // su felicitación con cupón (ver src/lib/birthday-gifts.ts).
   const { processBirthdayGifts } = await import('@/lib/birthday-gifts')

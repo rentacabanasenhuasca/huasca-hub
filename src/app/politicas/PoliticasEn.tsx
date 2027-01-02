@@ -12,7 +12,7 @@ export default function PoliticasEn() {
   return (
     <LegalPageShell title="Huasca Retreats policies" subtitle="Booking, cancellation and additional services terms.">
       <p className="mt-4 text-xs text-stone">This is a translation for your convenience. If there is any difference, the Spanish version prevails.</p>
-      <Section title="1. Cancellations and changes">
+      <Section id="cancelacion" title="1. Cancellations and changes">
         <p>
           To request any change or cancellation, email {mail} or message us on WhatsApp with your confirmation code and
           the name of the person who booked.
@@ -130,7 +130,7 @@ export default function PoliticasEn() {
         </p>
       </Section>
 
-      <Section title="6. Safekeeping and use of your payment method">
+      <Section id="privacidad" title="6. Safekeeping and use of your payment method">
         <p>
           Huasca Retreats does not capture, see, store or have access to the full details of your card or payment
           method. The entire payment process is operated by Stripe, our payment processor, certified as a PCI Service
